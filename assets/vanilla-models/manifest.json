@@ -1,0 +1,19 @@
+{
+  "source": "Fresh Animations 1.11.26.1 (OptiFine CEM geometry converted for native WebGL renderer)",
+  "commit": "freshanimations_v1.11_26.1",
+  "minecraftVersion": "1.17.1",
+  "models": [
+    "fresh-animations/zombie.json",
+    "fresh-animations/skeleton.json",
+    "fresh-animations/creeper.json",
+    "fresh-animations/spider.json",
+    "fresh-animations/enderman.json"
+  ],
+  "animations": [
+    "fresh-animations/zombie_animations.json",
+    "fresh-animations/skeleton_animations.json",
+    "fresh-animations/creeper_animations.json",
+    "fresh-animations/spider_animations.json",
+    "fresh-animations/enderman_animations.json"
+  ]
+}
