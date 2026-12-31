@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>minecraft-clone</title>
+<style>
+  :root {
+    --ui-bg: rgba(16, 16, 20, 0.94);
+    --slot: #8b8b8b;
+    --slot-dark: #373737;
+    --slot-light: #ffffff;
+    --text: #f0f0f0;
+    --shadow: #3f3f3f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #000;
+    color: var(--text);
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #canvas { display: block; width: 100%; height: 100%; cursor: default; }
+  /* A visible menu must always receive pointer input, never the WebGL canvas. */
+  body.menu-active #canvas { pointer-events: none; }
+  #canvas.locked { cursor: none; }
+
+  /* Orbiting voxel panorama behind the title menu. */
+  #title-screen { z-index: 1000; background: transparent; isolation: isolate; pointer-events: auto; }
+  #title-screen .panel { z-index: 21; }
+  #title-screen button { z-index: 22; }
+  #title-screen, #title-screen .panel, #title-screen button { pointer-events: auto; }
+  #title-world-bg { pointer-events: none !important; }
+  #title-world-bg { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:0; pointer-events:none; }
+  #title-screen .panel { position:relative; z-index:2; pointer-events:auto; }
+  #title-screen button { position:relative; z-index:3; pointer-events:auto; touch-action:manipulation; }
+  .overlay { pointer-events:auto; touch-action:manipulation; }
+  .overlay .panel { pointer-events:auto; }
+  .overlay {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.72);
+    z-index: 20;
+  }
+  .overlay.hidden, .hidden { display: none !important; }
+
+  .panel {
+    background: var(--ui-bg);
+    border: 2px solid #000;
+    box-shadow: inset 0 0 0 2px #565656, 0 8px 32px rgba(0,0,0,.6);
+    padding: 1.6rem 1.8rem;
+    min-width: 22rem;
+    max-width: 30rem;
+  }
+  .panel h1 { font-size: 1.5rem; margin-bottom: .3rem; letter-spacing: .04em; }
+  .panel h2 { font-size: 1rem; margin-bottom: 1rem; color: #9aa0aa; font-weight: 400; }
+  .panel .sub { color: #9aa0aa; font-size: .78rem; line-height: 1.5; margin-bottom: 1rem; }
+
+  button, .btn {
+    display: block; width: 100%;
+    padding: .6rem 1rem; margin-bottom: .55rem;
+    font: inherit; font-size: .9rem;
+    color: var(--text);
+    background: #6b6b6b;
+    border: 2px solid #000;
+    box-shadow: inset 2px 2px 0 #a0a0a0, inset -2px -2px 0 #3a3a3a;
+    cursor: pointer;
+    text-align: center;
+  }
+  button:hover:not(:disabled) { background: #7f8a9e; }
+  button:active:not(:disabled) { box-shadow: inset -2px -2px 0 #a0a0a0, inset 2px 2px 0 #3a3a3a; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.secondary { background: #4a4a4a; }
+
+  label { display: block; font-size: .78rem; color: #9aa0aa; margin: .7rem 0 .25rem; }
+  input[type=text] {
+    width: 100%; padding: .5rem .6rem;
+    font: inherit; font-size: .85rem;
+    color: var(--text); background: #000;
+    border: 2px solid #565656;
+  }
+  input[type=text]:focus { outline: none; border-color: #9aa0aa; }
+
+  /* ---- HUD ---- */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+
+  #held-item-view {
+    position:absolute; right:20%; bottom:12%; width:112px; height:112px;
+    object-fit:contain; image-rendering:pixelated; pointer-events:none;
+    transform-origin:70% 80%; filter:drop-shadow(3px 4px 2px rgba(0,0,0,.55));
+    z-index:2;
+  }
+  #held-item-view.hidden { display:none; }
+
+  #crosshair {
+    position: absolute; left: 50%; top: 50%;
+    width: 20px; height: 20px; margin: -10px 0 0 -10px;
+    /* difference blending keeps the crosshair visible against any background */
+    mix-blend-mode: difference;
+  }
+  #crosshair::before, #crosshair::after {
+    content: ''; position: absolute; background: #fff;
+  }
+  #crosshair::before { left: 9px; top: 2px; width: 2px; height: 16px; }
+  #crosshair::after { top: 9px; left: 2px; height: 2px; width: 16px; }
+
+  #hotbar {
+    position: absolute; left: 50%; bottom: 12px;
+    transform: translateX(-50%);
+    display: flex; gap: 0;
+    border: 0;
+    background-color: transparent;
+    background-image: var(--mc-gui-widgets, url('https://raw.githubusercontent.com/ItsBrian/minecraft-textures/main/gui/widgets.png'));
+    background-repeat: no-repeat;
+    background-size: 560px 560px;
+    background-position: 0 0;
+  }
+  .slot {
+    position: relative;
+    width: 44px; height: 44px;
+    border: 2px solid transparent;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #hotbar .slot { border-color: transparent; }
+  #hotbar .slot.selected {
+    border-color: transparent;
+    box-shadow: none;
+  }
+  #hotbar .slot.selected::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: var(--mc-gui-widgets, url('https://raw.githubusercontent.com/ItsBrian/minecraft-textures/main/gui/widgets.png'));
+    background-repeat: no-repeat;
+    background-size: 469px 469px;
+    background-position: 0 -40px;
+    image-rendering: pixelated;
+  }
+  .slot img { width: 32px; height: 32px; image-rendering: pixelated; pointer-events: none; }
+  .slot .count {
+    position: absolute; right: 2px; bottom: 0;
+    font-size: .72rem; font-weight: 700;
+    text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
+  }
+  .slot .durability {
+    position: absolute; left: 3px; right: 3px; bottom: 3px; height: 3px;
+    background: #000;
+  }
+  .slot .durability > span { display: block; height: 100%; }
+
+  #hotbar-label {
+    position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%);
+    font-size: .82rem; text-shadow: 1px 1px 0 #000;
+    opacity: 0; transition: opacity .35s;
+    white-space: nowrap;
+  }
+  #hotbar-label.show { opacity: 1; transition: none; }
+
+  #debug {
+    position: absolute; left: 6px; top: 6px;
+    font-size: .74rem; line-height: 1.45;
+    text-shadow: 1px 1px 0 #000;
+    white-space: pre;
+  }
+
+  #toast {
+    position: absolute; left: 50%; top: 14%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,.8);
+    border-left: 3px solid #6bbf59;
+    padding: .5rem .9rem;
+    font-size: .8rem; white-space: pre-line;
+    max-width: 34rem;
+    opacity: 0; transition: opacity .4s;
+  }
+  #toast.show { opacity: 1; }
+  #toast.error { border-left-color: #e05c5c; }
+
+  /* ---- Inventory ---- */
+  #inventory-screen { z-index: 30; }
+  /* Startup failures must appear above the title menu, which has its own stacking context. */
+  #error-screen { z-index: 1100; }
+  .inv-grid { display: grid; grid-template-columns: repeat(9, 44px); gap: 2px; }
+  .inv-section { margin-bottom: .8rem; }
+  .inv-section h3 {
+    font-size: .72rem; font-weight: 400; color: #9aa0aa;
+    margin-bottom: .35rem; text-transform: uppercase; letter-spacing: .08em;
+  }
+  #inventory-screen .slot {
+    background: var(--slot-dark);
+    border: 2px solid #1d1d1d;
+    box-shadow: inset 1px 1px 0 #2a2a2a;
+    cursor: pointer;
+  }
+  #inventory-screen .slot:hover { background: #4d4d4d; }
+  #inventory-screen .panel {
+    background-color: rgba(198,198,198,.96);
+    background-image: none !important;
+    background-size: 100% 100%;
+    color: #242424;
+    border: 3px solid #171717;
+    box-shadow: inset 2px 2px 0 rgba(255,255,255,.35),0 12px 36px rgba(0,0,0,.55);
+  }
+  #inventory-screen .inv-section h3 { color:#333; text-shadow:1px 1px rgba(255,255,255,.4); }
+  #inventory-screen .slot {
+    background-color:rgba(55,55,55,.86);
+    border-color:#242424;
+    box-shadow:inset 2px 2px 0 rgba(0,0,0,.35),inset -1px -1px 0 rgba(255,255,255,.12);
+  }
+  #inventory-screen .slot:hover { background-color:rgba(95,95,95,.9); }
+
+  .craft-row { display: flex; align-items: center; gap: 1rem; margin-bottom: .8rem; }
+  .craft-grid-2 { display: grid; grid-template-columns: repeat(2, 44px); gap: 2px; }
+  .craft-grid-3 { display: grid; grid-template-columns: repeat(3, 44px); gap: 2px; }
+  .craft-arrow { font-size: 1.4rem; color: #9aa0aa; }
+
+  /* Vanilla-inspired inventory layout: fixed nine-slot rows, no stretched
+     background atlas underneath independently positioned DOM slots. */
+  #inventory-screen .inventory-panel {
+    width:min(700px, calc(100vw - 28px)); min-width:0; max-width:700px;
+    background-image:none !important;
+    padding:18px 22px 20px; box-sizing:border-box;
+    background:#c6c6c6; color:#252525;
+    border:3px solid #171717;
+    box-shadow:inset 2px 2px 0 rgba(255,255,255,.5),inset -2px -2px 0 rgba(70,70,70,.28),0 12px 36px rgba(0,0,0,.55);
+    image-rendering:pixelated;
+  }
+  #inventory-screen .inventory-panel h1 { color:#252525; text-align:left; font:bold 18px Georgia,serif; margin:0 0 12px; text-shadow:1px 1px rgba(255,255,255,.45); }
+  #inventory-screen .inventory-top { display:flex; align-items:center; justify-content:space-between; min-height:194px; gap:24px; margin-bottom:10px; }
+  #inventory-screen .inventory-player-preview { position:relative; width:118px; height:148px; flex:0 0 118px; }
+  #inventory-screen .inventory-player-preview > div { position:absolute; image-rendering:pixelated; border:1px solid rgba(0,0,0,.28); box-shadow:inset 2px 2px rgba(255,255,255,.12); }
+  #inventory-screen .preview-head { width:34px;height:34px;left:42px;top:7px;background:linear-gradient(#c99473 0 28%,#8c5942 28% 72%,#d5a27e 72%); }
+  #inventory-screen .preview-body { width:36px;height:48px;left:41px;top:43px;background:#2875a4; }
+  #inventory-screen .preview-arm { width:13px;height:46px;top:44px;background:#c99473; }
+  #inventory-screen .preview-arm-left { left:27px; }.preview-arm-right { left:78px; }
+  #inventory-screen .preview-leg { width:16px;height:47px;top:91px;background:#263f70; }
+  #inventory-screen .preview-leg-left { left:41px; }.preview-leg-right { left:61px; }
+  #inventory-screen .craft-row { flex:1; justify-content:flex-end; gap:18px; margin:0 12px 0 0; }
+  #inventory-screen .craft-row h3 { color:#333; font-size:11px; margin:0 0 6px; font-weight:400; text-transform:none; letter-spacing:0; }
+  #inventory-screen .craft-arrow { color:#555; font-size:24px; }
+  #inventory-screen .inv-section { margin:0 0 10px; }
+  #inventory-screen .inv-section h3 { color:#333; font-size:11px; margin:0 0 5px; }
+  #inventory-screen .inv-grid { grid-template-columns:repeat(9,44px); gap:3px; width:max-content; }
+  #inventory-screen .craft-grid-2 { grid-template-columns:repeat(2,44px); width:auto; }
+  #inventory-screen .craft-grid-3 { grid-template-columns:repeat(3,44px); width:auto; }
+  #inventory-screen .slot { width:44px; height:44px; box-sizing:border-box; }
+  #inventory-screen .inv-grid .slot { width:44px; height:44px; }
+  #inventory-screen .slot img { image-rendering:pixelated; }
+  #creative-screen .creative-panel { width:min(700px,calc(100vw - 28px)); min-width:0; max-width:700px; padding:20px; }
+  #creative-screen .creative-panel #creative-grid { grid-template-columns:repeat(9,44px); max-height:min(48vh,390px); gap:3px; }
+  #creative-screen .creative-panel #creative-hotbar { grid-template-columns:repeat(9,44px); gap:3px; }
+  #creative-screen .creative-panel .slot { width:44px; height:44px; box-sizing:border-box; }
+  @media (max-width:560px) {
+    #inventory-screen .inventory-panel { padding:12px; }
+    #inventory-screen .inventory-top { gap:8px; }
+    #inventory-screen .inventory-player-preview { transform:scale(.78); transform-origin:left center; width:88px; flex-basis:88px; }
+    #inventory-screen .craft-row { gap:8px; margin-right:0; }
+    #inventory-screen .slot { width:100%; height:auto; aspect-ratio:1; }
+  }
+
+  #cursor-stack {
+    position: fixed; z-index: 40; pointer-events: none;
+    width: 32px; height: 32px;
+    transform: translate(-50%, -50%);
+  }
+  #cursor-stack img { width: 100%; height: 100%; image-rendering: pixelated; }
+  #cursor-stack .count {
+    position: absolute; right: -2px; bottom: -4px;
+    font-size: .72rem; font-weight: 700;
+    text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
+  }
+
+  .world-list { max-height: 15rem; overflow-y: auto; margin-bottom: 1rem; }
+  .world-entry {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: .55rem .7rem; margin-bottom: .3rem;
+    background: #3a3a3a; border: 2px solid #000; cursor: pointer;
+  }
+  .world-entry:hover { background: #4d5566; }
+  .world-entry.selected { background: #55627a; border-color: #fff; }
+  .world-entry .meta { font-size: .7rem; color: #9aa0aa; }
+
+  .row { display: flex; gap: .5rem; }
+  .row > button { margin-bottom: 0; }
+
+  #loading-bar {
+    width: 100%; height: 6px; background: #000; margin-top: .8rem;
+    border: 1px solid #565656;
+  }
+  #loading-bar > div { height: 100%; background: #6bbf59; width: 0%; transition: width .2s; }
+
+  .mp-row { display:flex; justify-content:space-between; align-items:center; gap:.6rem; padding:.45rem .55rem; margin:.3rem 0; background:#303030; border:1px solid #555; font-size:.75rem; }
+  .mp-row button { width:auto; margin:0; padding:.35rem .65rem; font-size:.75rem; }
+  .mp-list { max-height:10rem; overflow:auto; margin:.4rem 0 .8rem; }
+  #death-screen { z-index: 1050; background: rgba(0,0,0,.82); }
+  #death-screen .panel { text-align:center; }
+  #health, #food { position:absolute; bottom:66px; display:flex; align-items:center; gap:0; white-space:nowrap; height:18px; }
+  #health { left:calc(50% - 205px); }
+  #food { left:calc(50% + 25px); }
+  #xpbar { position:absolute; left:50%; bottom:58px; transform:translateX(-50%); width:min(182px,46vw); height:5px; background:#202020; border:1px solid #111; box-shadow:inset 0 0 0 1px #555; }
+  #xpbar-fill { width:0%; height:100%; background:#80c71f; box-shadow:0 0 2px #c7ff55; transition:width .08s linear; }
+  #xp-level { position:absolute; left:50%; bottom:64px; transform:translateX(-50%); min-width:18px; text-align:center; color:#80c71f; font:bold 12px/14px ui-monospace,monospace; text-shadow:1px 1px 2px #000; }
+  #air { position:absolute; left:calc(50% + 205px); bottom:66px; color:#b8e9ff; font-size:1rem; letter-spacing:1px; text-shadow:2px 2px #000; white-space:nowrap; }
+  #underwater-overlay { position:fixed; inset:0; z-index:4; pointer-events:none; background:rgba(20,86,160,.28); box-shadow:inset 0 0 120px rgba(0,35,95,.34); }
+  #command-suggestions { position:absolute; left:12px; bottom:74px; width:min(420px,70vw); max-height:180px; overflow:auto; padding:5px; background:rgba(8,15,20,.94); border:1px solid rgba(150,190,210,.45); color:#d8edf8; font:12px/1.5 ui-monospace,monospace; pointer-events:auto; }
+  #command-suggestions.hidden { display:none; }
+  #command-suggestions div { padding:3px 6px; }
+  #command-suggestions .active { background:rgba(90,145,180,.3); }
+  #hud-room { position:absolute; right:12px; top:12px; padding:.35rem .6rem; background:rgba(0,0,0,.6); font-size:.75rem; }
+  #chat-messages { position:absolute; left:12px; bottom:72px; width:min(420px,70vw); font-size:.78rem; text-shadow:1px 1px #000; pointer-events:none; }
+  #chat-messages div { margin:.15rem 0; }
+  #remote-player-tags { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+  #tab-player-list { position:absolute; z-index:900; top:14px; left:50%; transform:translateX(-50%); width:min(520px,calc(100vw - 24px)); padding:12px 16px; background:rgba(12,16,14,.92); border:1px solid rgba(225,235,220,.38); box-shadow:0 8px 28px rgba(0,0,0,.45); color:#f0f2e9; pointer-events:none; }
+  #tab-player-list .tab-player-heading { display:flex; justify-content:space-between; gap:12px; margin-bottom:8px; color:#b9d19e; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; }
+  .tab-player-row { display:flex; justify-content:space-between; gap:12px; padding:5px 2px; border-top:1px solid rgba(255,255,255,.12); font-size:.82rem; }
+  .tab-player-row span:last-child { color:#b9d19e; text-align:right; }
+  .remote-player-tag { position:absolute; transform:translate(-50%,-100%); padding:2px 7px; border-radius:3px; background:rgba(0,0,0,.72); color:#fff; font:12px/1.4 system-ui,sans-serif; white-space:nowrap; text-shadow:1px 1px #000; border:1px solid rgba(255,255,255,.35); }
+  #chat-entry { position:absolute; left:12px; bottom:42px; width:min(420px,70vw); padding:.45rem; background:#171717; color:white; border:1px solid #777; pointer-events:auto; }
+  kbd {
+    background: #2a2a2a; border: 1px solid #565656; border-radius: 2px;
+    padding: 0 .25rem; font-size: .72rem;
+  }
+ 
+  /* Main menu: cinematic, restrained Minecraft-inspired glass-and-stone UI. */
+  #title-screen { align-items:stretch; justify-content:flex-start; background:linear-gradient(90deg,rgba(5,12,10,.76),rgba(5,12,10,.30) 52%,rgba(5,12,10,.05)); }
+  #title-screen::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(0deg,rgba(0,0,0,.48),transparent 34%,rgba(0,0,0,.10)); z-index:1; }
+  #title-world-bg { filter:saturate(1.12) contrast(1.04); }
+  #title-screen .panel { align-self:center; margin-left:clamp(24px,8vw,150px); width:min(440px,calc(100vw - 40px)); min-width:0; max-width:440px; padding:30px; border:1px solid rgba(230,235,215,.28); border-radius:4px; background:linear-gradient(145deg,rgba(13,22,19,.88),rgba(12,17,18,.78)); box-shadow:0 24px 80px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.08); backdrop-filter:blur(12px); }
+  #title-screen .brand { font-family:Georgia,serif; font-size:clamp(2.5rem,6vw,4.3rem); line-height:1; letter-spacing:-.06em; color:#f3f1dc; text-shadow:0 4px 0 #45563b,0 8px 24px #000; margin-bottom:8px; }
+  #title-screen .tagline { color:#c4d2b5; font-size:.82rem; letter-spacing:.14em; text-transform:uppercase; margin-bottom:26px; }
+  #title-screen button { border:1px solid rgba(235,238,216,.25); border-radius:3px; padding:.88rem 1rem; text-align:left; background:linear-gradient(180deg,rgba(106,133,83,.94),rgba(56,82,49,.96)); box-shadow:inset 0 1px rgba(255,255,255,.18),0 4px 12px rgba(0,0,0,.18); transition:transform .16s,filter .16s,background .16s; font-size:.88rem; }
+  #title-screen button:hover:not(:disabled) { background:linear-gradient(180deg,#91ad6b,#5d804c); transform:translateX(4px); filter:brightness(1.08); }
+  #title-screen button.secondary { background:rgba(28,39,34,.84); }
+  #title-screen button.secondary:hover:not(:disabled) { background:rgba(67,91,69,.96); }
+  #title-screen .sub { color:#bdc8b9; }
+  #title-screen .version { position:absolute; right:22px; bottom:18px; z-index:3; color:rgba(255,255,255,.76); font-size:.68rem; text-shadow:0 2px 4px #000; }
+  #settings-screen { z-index:1050; background:rgba(5,9,8,.72); backdrop-filter:blur(10px); }
+  #settings-screen .panel { width:min(560px,calc(100vw - 28px)); max-width:560px; min-width:0; border-radius:5px; background:rgba(20,28,25,.97); }
+  .settings-row { display:grid; grid-template-columns:1fr minmax(150px,1.1fr); gap:18px; align-items:center; padding:13px 0; border-bottom:1px solid rgba(255,255,255,.09); }
+  .settings-row label { margin:0; color:#e1e8dc; font-size:.82rem; }
+  .settings-row input[type=range] { width:100%; accent-color:#9fbd76; }
+  .settings-row select { width:100%; padding:9px; background:#101714; color:#eef2e8; border:1px solid #667365; font:inherit; }
+  .keybind-row { grid-template-columns:1fr 120px; gap:12px; }
+  .keybind-row > span { color:#e1e8dc; font-size:.82rem; }
+  .keybind-button { width:100%; min-height:36px; font-family:monospace; letter-spacing:.03em; }
+  #keybind-settings { margin-top:1rem; padding-top:.4rem; border-top:1px solid rgba(255,255,255,.12); }
+  #keybind-settings h2 { margin:.5rem 0; }
+  #keybind-settings .sub { font-size:.72rem; }
+  #settings-screen .sub { margin-top:14px; }
+  @media(max-width:640px) { #title-screen .panel { margin:0 auto; align-self:center; padding:22px; } #title-screen .version { right:10px; bottom:8px; } }
+
+
+  .overlay:not(#title-screen) { background:radial-gradient(ellipse at 50% 35%,rgba(43,65,51,.66),rgba(4,9,8,.91)); backdrop-filter:blur(8px); }
+  .overlay:not(#title-screen) .panel { width:min(540px,calc(100vw - 28px)); min-width:0; max-width:540px; padding:clamp(20px,4vw,34px); border:1px solid rgba(222,232,207,.2); border-radius:4px; background:linear-gradient(145deg,rgba(24,34,29,.97),rgba(13,20,19,.97)); box-shadow:0 24px 70px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.07); }
+  .overlay:not(#title-screen) .panel h1 { color:#edf1df; font-family:Georgia,serif; font-size:1.7rem; }
+  .overlay:not(#title-screen) .panel h2 { color:#a8b99e; }
+  .overlay:not(#title-screen) button { border-radius:3px; border:1px solid rgba(220,231,210,.17); background:linear-gradient(180deg,#607b50,#3e5a3a); box-shadow:inset 0 1px rgba(255,255,255,.14),0 3px 8px rgba(0,0,0,.2); }
+  .overlay:not(#title-screen) button.secondary { background:#26352d; }
+  .overlay:not(#title-screen) button:hover:not(:disabled) { background:#78965f; }
+  .world-entry { background:#26372e; border:1px solid #52634e; border-radius:3px; }
+  .world-entry.selected { background:#405a3e; border-color:#dce8c8; }
+  .world-entry .meta { color:#bdcbb7; }
+  #worlds-screen .panel { max-height:min(88vh,760px); overflow:auto; }
+  #world-list { max-height:min(42vh,360px); }
+  #worlds-screen .row { margin-top:.5rem; }
+  @media(max-width:520px) { .settings-row { grid-template-columns:1fr; gap:7px; } }
+
+
+  /* Java GUI textures: keep the source artwork visible instead of washing it
+     out with an almost-opaque grey gradient. */
+  #inventory-screen .panel,
+  #creative-screen .panel {
+    position:relative; isolation:isolate; overflow:auto;
+    background:#c6c6c6; color:#242424;
+    border:3px solid #171717; border-radius:0;
+    box-shadow:inset 2px 2px 0 rgba(255,255,255,.3),0 12px 36px rgba(0,0,0,.55);
+    max-height:90vh;
+  }
+  #inventory-screen .panel::before,
+  #creative-screen .panel::before {
+    content:""; position:absolute; inset:0; z-index:-1;
+    background-image:none !important; opacity:0; pointer-events:none;
+  }
+  #creative-screen .panel::before {
+    background-image:none !important; opacity:0;
+  }
+  #inventory-screen .panel h1,
+  #creative-screen .panel h1 { color:#292929; text-shadow:1px 1px rgba(255,255,255,.55); }
+  #inventory-screen .craft-row h3,
+  #inventory-screen .inv-section h3,
+  #creative-screen .inv-section h3 { color:#383838 !important; }
+  #creative-screen .sub { color:#454545; }
+  #creative-screen input[type=text] { background:#e4e4e4; color:#222; border:2px solid #555; }
+  #creative-screen .slot,
+  #inventory-screen .slot {
+    background:#8b8b8b; border:2px solid #373737; border-radius:0;
+    box-shadow:inset 2px 2px 0 rgba(0,0,0,.35),inset -2px -2px 0 rgba(255,255,255,.24);
+  }
+  #creative-screen .slot:hover,
+  #inventory-screen .slot:hover { background:#a0a0a0; }
+  @media(max-width:520px) {
+    #inventory-screen .panel, #creative-screen .panel { min-width:0 !important; width:calc(100vw - 24px); }
+    #inventory-screen .inv-grid, #creative-screen .inv-grid { gap:2px; }
+  }
+
+
+  /* Vanilla 1.12 GUI artwork is loaded once at boot from the permitted pack. */
+  :root {
+    --mc-gui-widgets: url('https://raw.githubusercontent.com/ItsBrian/minecraft-textures/main/gui/widgets.png');
+    --mc-gui-options-background: url('https://raw.githubusercontent.com/ItsBrian/minecraft-textures/main/gui/options_background.png');
+  }
+  button, .btn {
+    background-image: var(--mc-gui-widgets);
+    background-repeat: no-repeat;
+    background-size: 512px 512px;
+    background-position: center -92px;
+    border-radius: 0;
+    text-shadow: 1px 1px #3f3f3f;
+  }
+  button:hover:not(:disabled) {
+    background-image: var(--mc-gui-widgets);
+    background-position: center -132px;
+    filter: brightness(1.08);
+  }
+  #title-screen .panel,
+  #settings-screen .panel,
+  .overlay:not(#title-screen) .panel {
+    background-image: linear-gradient(rgba(16,16,16,.90),rgba(16,16,16,.90)),var(--mc-gui-options-background);
+    background-size: auto, 32px 32px;
+    border: 2px solid #000;
+    border-radius: 0;
+    box-shadow: inset 2px 2px 0 #555, inset -2px -2px 0 #222, 0 8px 32px rgba(0,0,0,.7);
+    backdrop-filter: none;
+  }
+  #title-screen .brand {
+    font-family: monospace;
+    font-weight: 900;
+    letter-spacing: .02em;
+    color: #fff;
+    text-shadow: 3px 3px #3f3f3f, 5px 5px #171717;
+  }
+  #title-screen button,
+  .overlay:not(#title-screen) button,
+  .overlay:not(#title-screen) button.secondary {
+    background-image: var(--mc-gui-widgets);
+    background-repeat: no-repeat;
+    background-size: 512px 512px;
+    background-position: center -92px;
+    border: 2px solid #000;
+    border-radius: 0;
+    box-shadow: inset 1px 1px rgba(255,255,255,.15), inset -1px -1px rgba(0,0,0,.3);
+    transform: none;
+  }
+  #title-screen button:hover:not(:disabled),
+  .overlay:not(#title-screen) button:hover:not(:disabled) {
+    background-image: var(--mc-gui-widgets);
+    background-position: center -132px;
+    transform: none;
+  }
+
+  #title-screen .brand {
+    font-size: 0;
+    width: min(100%, 340px);
+    height: 88px;
+    background-image: var(--mc-gui-title-logo, url('https://raw.githubusercontent.com/ItsBrian/minecraft-textures/main/gui/title/minecraft.png'));
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: contain;
+  }
+
+  /* Java-style title screen and survival HUD polish. */
+  #title-screen {
+    align-items:center !important;
+    justify-content:center !important;
+    background:rgba(0,0,0,.10) !important;
+  }
+  #title-screen::after {
+    background:linear-gradient(180deg,rgba(0,0,0,.10),transparent 42%,rgba(0,0,0,.42)) !important;
+  }
+  #title-screen .panel {
+    align-self:center !important;
+    margin:0 auto !important;
+    width:min(360px,calc(100vw - 32px)) !important;
+    max-width:360px !important;
+    min-width:0 !important;
+    padding:14px 18px 16px !important;
+    text-align:center !important;
+    background:transparent !important;
+    border:0 !important;
+    box-shadow:none !important;
+    backdrop-filter:none !important;
+  }
+  #title-screen .brand {
+    width:min(100%,340px) !important;
+    height:92px !important;
+    margin:0 auto 12px !important;
+    background-position:center !important;
+    filter:drop-shadow(3px 4px 0 #161616) !important;
+  }
+  #title-screen .tagline {
+    margin:0 auto 22px !important;
+    color:#fff !important;
+    font-size:.76rem !important;
+    letter-spacing:.04em !important;
+    text-transform:none !important;
+    text-shadow:1px 2px #222 !important;
+  }
+  #title-screen button {
+    width:100% !important;
+    min-height:38px !important;
+    margin:0 0 6px !important;
+    padding:8px 12px !important;
+    text-align:center !important;
+    font-size:.86rem !important;
+    background-color:#777 !important;
+    background-position:center -92px !important;
+  }
+  #title-screen button:hover:not(:disabled) {
+    background-position:center -132px !important;
+    filter:brightness(1.12) !important;
+  }
+  #title-screen .sub {
+    margin-top:10px !important;
+    font-size:.66rem !important;
+    text-align:center !important;
+    color:rgba(255,255,255,.82) !important;
+    text-shadow:1px 1px #222 !important;
+  }
+  #title-screen .version {
+    left:8px !important;
+    right:auto !important;
+    bottom:7px !important;
+    font-size:.68rem !important;
+  }
+  #title-screen .copyright {
+    position:absolute;
+    right:8px;
+    bottom:7px;
+    z-index:3;
+    color:rgba(255,255,255,.8);
+    font-size:.66rem;
+    text-shadow:1px 1px #222;
+  }
+  #health, #food, #air {
+    display:flex !important;
+    align-items:center !important;
+    gap:1px !important;
+    height:18px !important;
+    line-height:18px !important;
+    font-size:0 !important;
+    letter-spacing:0 !important;
+    filter:drop-shadow(1px 1px 1px #222) !important;
+  }
+  #health img, #food img, #air img {
+    width:18px !important;
+    height:18px !important;
+    image-rendering:pixelated !important;
+  }
+  #health { left:calc(50% - 205px) !important; bottom:66px !important; }
+  #food { left:calc(50% + 65px) !important; bottom:66px !important; }
+  #air { left:calc(50% + 205px) !important; bottom:66px !important; }
+  #hotbar { image-rendering:pixelated !important; }
+  #hotbar .slot img, .slot img { image-rendering:pixelated !important; }
+  @media(max-width:520px) {
+    #title-screen .panel { width:min(340px,calc(100vw - 24px)) !important; }
+    #title-screen .brand { height:76px !important; }
+    #health { left:calc(50% - 184px) !important; }
+    #food { left:calc(50% + 48px) !important; }
+  }
+
+
+  /* Java-style title menu: compact centered controls over the actual 3D world. */
+  #title-screen {
+    align-items: center !important;
+    justify-content: center !important;
+    background: transparent !important;
+  }
+  #title-screen::after {
+    background: linear-gradient(180deg,rgba(0,0,0,.12),transparent 28%,transparent 68%,rgba(0,0,0,.34)) !important;
+  }
+  /* The panorama is the live WebGL terrain behind this overlay, not a painted canvas. */
+  #title-world-bg { display:none !important; }
+  #title-screen .panel {
+    align-self: center !important;
+    margin: 0 !important;
+    width: min(460px, calc(100vw - 32px)) !important;
+    max-width: 460px !important;
+    min-width: 0 !important;
+    padding: 22px 28px 18px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    text-align: center !important;
+  }
+  #title-screen .brand {
+    font-family: Impact, "Arial Black", ui-sans-serif, sans-serif !important;
+    font-size: clamp(2.8rem, 7vw, 4.6rem) !important;
+    font-weight: 1000 !important;
+    letter-spacing: -.075em !important;
+    color: #fff !important;
+    -webkit-text-stroke: 2px #292929;
+    text-shadow: 0 4px 0 #555, 0 7px 0 #252525, 3px 10px 12px #000 !important;
+    margin: 0 0 4px !important;
+  }
+  #title-screen .tagline {
+    color: #fff !important;
+    font-size: .78rem !important;
+    letter-spacing: .02em !important;
+    text-transform: none !important;
+    text-shadow: 2px 2px #222 !important;
+    margin: 0 0 22px !important;
+  }
+  #title-screen button {
+    width: min(100%, 390px) !important;
+    margin: 0 auto 7px !important;
+    padding: 9px 12px !important;
+    min-height: 38px !important;
+    border: 2px solid #171717 !important;
+    border-radius: 0 !important;
+    background: #555 !important;
+    box-shadow: inset 2px 2px 0 #aaa, inset -2px -2px 0 #292929 !important;
+    color: #fff !important;
+    font-family: ui-monospace, Consolas, monospace !important;
+    font-size: .86rem !important;
+    text-align: center !important;
+    text-shadow: 2px 2px #222 !important;
+    transform: none !important;
+  }
+  #title-screen button:hover:not(:disabled) {
+    background: #777 !important;
+    outline: 2px solid #fff !important;
+    filter: none !important;
+  }
+  #title-screen button.secondary { background: #555 !important; }
+  #title-screen button.secondary:hover:not(:disabled) { background: #777 !important; }
+  #title-screen .sub {
+    color: #eee !important;
+    text-shadow: 1px 1px #222 !important;
+    font-size: .68rem !important;
+    margin-top: 12px !important;
+  }
+  #title-screen .version, #title-screen .copyright {
+    position: absolute !important;
+    bottom: 8px !important;
+    color: #fff !important;
+    font-size: .68rem !important;
+    text-shadow: 2px 2px #222 !important;
+    z-index: 3 !important;
+  }
+  #title-screen .version { left: 10px !important; }
+  #title-screen .copyright { right: 10px !important; }
+  @media (max-width: 520px) {
+    #title-screen .panel { padding: 12px 18px !important; }
+    #title-screen .brand { font-size: 2.8rem !important; }
+    #title-screen .tagline { margin-bottom: 14px !important; }
+  }
+
+  /* Clean custom inventory styling: no stretched vanilla GUI atlas. */
+  #inventory-screen .inventory-panel, #inventory-screen .panel {
+    background:#20252d !important; color:#f1f3f5 !important;
+    border:1px solid #596273 !important; box-shadow:0 18px 48px #000a !important;
+    image-rendering:auto !important;
+  }
+  #inventory-screen .inventory-panel h1, #inventory-screen .inv-section h3,
+  #inventory-screen .craft-row h3 { color:#f1f3f5 !important; text-shadow:none !important; }
+  #inventory-screen .slot { background:#343b46 !important; border:1px solid #697386 !important; box-shadow:inset 0 0 0 1px #161a20 !important; }
+  #creative-screen .creative-panel { background:#20252d; color:#f1f3f5; border:1px solid #596273; box-shadow:0 18px 48px #000a; }
+  #creative-screen .creative-panel h1 { color:#fff; }
+  .creative-tabs { display:flex; flex-wrap:wrap; gap:5px; margin:0 0 9px; }
+  .creative-tabs button { width:auto; margin:0; padding:6px 9px; font-size:12px; background:#343b46; border:1px solid #697386; color:#eee; }
+  .creative-tabs button.active { background:#536b8b; border-color:#a9c9f2; }
+  #creative-screen .slot { background:#343b46; border:1px solid #697386; }
+  #armor { position:absolute; left:calc(50% - 205px); bottom:86px; height:16px; color:#dce8f5;
+    font-size:15px; letter-spacing:1px; text-shadow:1px 1px #111; white-space:nowrap; }
+
+  #creative-screen .creative-trash{display:block;width:42px;height:38px;margin:10px auto 0;padding:0;font-size:30px;line-height:30px;font-weight:700;background:#343b46;border:2px solid #8b96a6;color:#fff;cursor:pointer}
+  #creative-screen .creative-trash:hover{background:#9b3434;border-color:#f0b0b0}
+
+#villager-trade-screen .villager-trade-panel{width:min(42rem,94vw);max-height:86vh;overflow:auto;background:#c6c6c6!important;color:#252525}
+#villager-trade-screen .villager-trade-panel h1{color:#292929;text-shadow:1px 1px #eee;font-size:1.45rem;margin-bottom:.2rem}
+#villager-trade-screen .villager-trade-panel .sub{color:#454545;margin:.25rem 0 .8rem}
+.villager-trade-offers{display:grid;gap:.4rem;margin:.8rem 0}
+.villager-trade-row{display:flex;align-items:center;justify-content:space-between;gap:.7rem;padding:.55rem;background:#8b8b8b;border:2px solid #eee;border-right-color:#555;border-bottom-color:#555;box-shadow:inset 1px 1px #555}
+.villager-trade-details{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;font-size:.88rem;color:#171717}
+.villager-trade-arrow{font-size:1.2rem;font-weight:800;margin:0 .25rem}
+.villager-trade-row button{min-width:6.2rem;width:auto;margin:0;padding:.45rem .6rem;white-space:nowrap}
+.villager-trade-row button:disabled{opacity:.55;filter:grayscale(1)}
+.villager-trade-empty{text-align:center;padding:1rem}
+@media(max-width:520px){.villager-trade-row{align-items:flex-start;flex-direction:column}.villager-trade-row button{align-self:stretch;width:100%}}
+
+
+  /* Keep long settings panels reachable on short screens and show scrollable content. */
+  #settings-screen { overflow-y:auto; align-items:flex-start; justify-content:center; padding:12px 0; }
+  #settings-screen .panel { max-height:none; overflow:visible; margin:0 auto; }
+  #bedrock-sound-settings { padding-bottom:18px; }
+  #bedrock-sound-status { min-height:1.4em; margin:.5rem 0 0; color:#dce8c8; font-size:.8rem; line-height:1.4; overflow-wrap:anywhere; }
+
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+<div id="underwater-overlay" class="hidden" aria-hidden="true"></div>
+<div id="damage-overlay" aria-hidden="true" style="position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%, rgba(220,25,25,0.12) 45%, rgba(190,10,10,0.68) 100%);box-shadow:inset 0 0 90px rgba(200,0,0,0.65);transition:opacity 0.05s linear;"></div>
+
+<div id="hud" class="hidden">
+  <div id="crosshair"></div>
+  <img id="held-item-view" class="hidden" alt="" aria-hidden="true">
+  <div id="hud-room" class="hidden"></div>
+  <div id="armor" aria-label="Armour"></div>
+  <div id="health" aria-label="Health"></div>
+  <div id="food" aria-label="Food"></div>
+  <div id="xp-level" aria-label="Experience level"></div>
+  <div id="xpbar" aria-label="Experience progress"><div id="xpbar-fill"></div></div>
+  <div id="air" aria-label="Air" class="hidden"></div>
+  <div id="chat-messages"></div>
+  <div id="remote-player-tags" aria-hidden="true"></div>
+  <div id="command-suggestions" class="hidden" aria-live="polite"></div>
+  <input id="chat-entry" class="hidden" type="text" maxlength="240" autocomplete="off" placeholder="Enter — отправить · /help — команды · Esc — закрыть">
+  <div id="debug" class="hidden"></div>
+  <div id="hotbar-label"></div>
+  <div id="hotbar"></div>
+  <div id="toast"></div>
+</div>
+
+<!-- Title -->
+<div id="title-screen" class="overlay">
+  <canvas id="title-world-bg" aria-hidden="true"></canvas>
+  <div class="panel">
+    <div class="brand">MINECRAFT</div>
+    <div class="tagline">Исследуй. Строй. Выживай.</div>
+    <button id="btn-singleplayer">Одиночная игра</button>
+    <button id="btn-multiplayer" class="secondary">Сетевая игра</button>
+    <button id="btn-settings" class="secondary">Настройки</button>
+    <button id="btn-import" class="secondary">Импорт мира (.mcw)</button>
+    <p class="sub" style="margin-top:18px;margin-bottom:0">Собственный воксельный мир · Сохранения хранятся на этом устройстве</p>
+  </div>
+  <div class="version">Minecraft-проект · Alpha</div>
+  <div class="copyright">Собственный проект · Неофициальная версия</div>
+</div>
+
+
+<!-- Settings -->
+<div id="settings-screen" class="overlay hidden">
+  <div class="panel">
+    <h1>Настройки</h1>
+    <h2>Графика и управление</h2>
+    <div class="settings-row"><label for="setting-distance">Дальность прорисовки <strong id="setting-distance-value">8 чанков</strong></label><input id="setting-distance" type="range" min="2" max="16" step="1" value="8"></div>
+    <div class="settings-row"><label for="setting-simulation-distance">Дальность симуляции <strong id="setting-simulation-distance-value">6 чанков</strong></label><input id="setting-simulation-distance" type="range" min="2" max="12" step="1" value="6"></div>
+    <div class="settings-row"><label for="setting-simulation">Симуляция мобов</label><input id="setting-simulation" type="checkbox" checked></div>
+    <div class="settings-row"><label for="setting-particles">Частицы</label><select id="setting-particles"><option value="all">Все</option><option value="reduced">Уменьшено</option><option value="off">Выкл.</option></select></div>
+    <div class="settings-row"><label for="setting-sensitivity">Чувствительность мыши</label><input id="setting-sensitivity" type="range" min="0.04" max="0.5" step="0.01" value="0.15"></div>
+    <div class="settings-row"><label for="setting-fov">Поле зрения <strong id="setting-fov-value">70°</strong></label><input id="setting-fov" type="range" min="50" max="110" step="1" value="70"></div>
+    <div class="settings-row"><label for="setting-quality">Качество графики</label><select id="setting-quality"><option value="performance">Производительность</option><option value="balanced" selected>Сбалансированное</option><option value="high">Высокое</option></select></div>
+    <p class="sub">Параметры применяются сразу и сохраняются в этом браузере. Меньшая дальность прорисовки и симуляции повышает производительность. Отключение симуляции останавливает мобов и их появление; частицы можно уменьшить или выключить.</p>
+    <button id="btn-fullscreen" class="secondary">Полный экран</button>
+    <button id="btn-settings-back" class="secondary">Готово</button>
+  </div>
+</div>
+
+<!-- Multiplayer lobby -->
+<div id="mp-screen" class="overlay hidden">
+  <div class="panel">
+    <h1>Сетевая игра</h1><h2>Комнаты и игроки онлайн</h2>
+    <label for="mp-nickname">Никнейм</label><input type="text" id="mp-nickname" maxlength="20" value="Игрок">
+    <button id="btn-mp-save-nick" class="secondary">Сохранить ник</button>
+    <button id="btn-mp-create-room">Создать комнату</button>
+    <label for="mp-room-code">Код комнаты</label><input type="text" id="mp-room-code" maxlength="8" placeholder="Например, A1B2C">
+    <button id="btn-mp-join-room" class="secondary">Войти по коду</button>
+    <label>Активные комнаты</label><div id="mp-rooms-list" class="mp-list">Подключение…</div>
+    <label>Игроки онлайн</label><div id="mp-players-list" class="mp-list"></div>
+    <button id="btn-mp-back" class="secondary">Назад</button>
+  </div>
+</div>
+
+<!-- World list -->
+<div id="worlds-screen" class="overlay hidden">
+  <div class="panel">
+    <h1>Миры</h1>
+    <div class="world-list" id="world-list"></div>
+    <button id="btn-play">Играть в выбранном мире</button>
+    <button id="btn-new-world" class="secondary">Создать новый мир</button>
+    <div class="row">
+      <button id="btn-rename-world" class="secondary" disabled>Переименовать</button>
+      <button id="btn-duplicate-world" class="secondary" disabled>Копировать</button>
+    </div>
+    <div class="row">
+      <button id="btn-export-world" class="secondary" disabled>Экспорт</button>
+      <button id="btn-delete-world" class="secondary" disabled>Удалить</button>
+    </div>
+    <button id="btn-worlds-back" class="secondary">Назад</button>
+  </div>
+</div>
+
+<!-- Create world -->
+<div id="create-screen" class="overlay hidden">
+  <div class="panel">
+    <h1>Создать новый мир</h1>
+    <label for="world-name">Название мира</label>
+    <input type="text" id="world-name" value="New World" maxlength="48">
+    <label for="world-seed">Ключ генерации (пусто — случайный)</label>
+    <input type="text" id="world-seed" placeholder="Оставь пустым для случайного мира" maxlength="64">
+    <p class="sub" style="margin-top:.9rem">
+      Текстовый ключ преобразуется так же, как в Minecraft: одинаковый ключ создаёт
+      одинаковый мир при каждом создании.
+    </p>
+    <h2>Параметры мира</h2>
+    <label for="world-player-name">Имя игрока</label>
+    <input id="world-player-name" type="text" maxlength="20" value="Игрок">
+    <label class="settings-row"><input id="world-cheats" type="checkbox"> Разрешить команды (читы)</label>
+    <label class="settings-row"><input id="world-bonus-chest" type="checkbox" checked> Бонусный сундук</label>
+    <label class="settings-row"><input id="world-keep-inventory" type="checkbox" checked> Сохранение инвентаря после смерти</label>
+    <label for="world-difficulty">Сложность</label>
+    <select id="world-difficulty"><option value="peaceful">Мирная</option><option value="easy">Лёгкая</option><option value="normal" selected>Обычная</option><option value="hard">Сложная</option></select>
+    <button id="btn-create">Создать мир</button>
+    <button id="btn-create-back" class="secondary">Назад</button>
+  </div>
+</div>
+
+<!-- Loading -->
+<div id="loading-screen" class="overlay hidden">
+  <div class="panel">
+    <h1>Создание мира</h1>
+    <h2 id="loading-detail">Генерация чанков…</h2>
+    <div id="loading-bar"><div></div></div>
+  </div>
+</div>
+
+<!-- Pause -->
+<div id="pause-screen" class="overlay hidden">
+  <div class="panel">
+    <h1>Пауза</h1>
+    <h2 id="pause-world-name"></h2>
+    <button id="btn-resume">Вернуться в игру</button>\n    <button id="btn-pause-settings" class="secondary">Настройки</button>
+    <button id="btn-save" class="secondary">Сохранить сейчас</button>
+    <button id="btn-export" class="secondary">Экспорт мира (.mcw)</button>
+    <button id="btn-gamemode" class="secondary">Сменить режим игры</button>
+    <button id="btn-quit" class="secondary">Сохранить и выйти в меню</button>
+    <p class="sub" style="margin-top:1rem;margin-bottom:0">
+      <kbd>WASD</kbd> move &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>Shift</kbd> sneak<br>
+      <kbd>E</kbd> inventory &nbsp; <kbd>F3</kbd> debug &nbsp; <kbd>F</kbd> fly (creative)<br>
+      <kbd>1</kbd>&ndash;<kbd>9</kbd> hotbar &nbsp; <kbd>Q</kbd> drop &nbsp; mouse wheel to scroll
+    </p>
+  </div>
+</div>
+
+<!-- Inventory -->
+<div id="inventory-screen" class="overlay hidden">
+  <div class="panel inventory-panel">
+    <h1 id="inventory-title">Inventory</h1>
+    <div class="inventory-top">
+      <div class="inventory-player-preview" aria-label="Player preview">
+        <div class="preview-head"></div><div class="preview-body"></div>
+        <div class="preview-arm preview-arm-left"></div><div class="preview-arm preview-arm-right"></div>
+        <div class="preview-leg preview-leg-left"></div><div class="preview-leg preview-leg-right"></div>
+      </div>
+      <div class="armor-slots"><div id="inv-armor" class="armor-grid"></div></div>
+      <div class="craft-row">
+        <div>
+          <h3>Crafting</h3>
+          <div id="craft-grid" class="craft-grid-2"></div>
+        </div>
+        <div class="craft-arrow">&rarr;</div>
+        <div>
+          <h3>Result</h3>
+          <div id="craft-result" class="inv-grid" style="grid-template-columns:44px"></div>
+        </div>
+      </div>
+    </div>
+    <div class="inv-section">
+      <h3>Inventory</h3>
+      <div id="inv-main" class="inv-grid"></div>
+    </div>
+    <div class="inv-section" style="margin-bottom:0">
+      <h3>Hotbar</h3>
+      <div id="inv-hotbar" class="inv-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Villager trading -->
+<div id="villager-trade-screen" class="overlay hidden">
+  <div class="panel villager-trade-panel">
+    <h1 id="villager-trade-title">Житель</h1>
+    <p id="villager-trade-subtitle" class="sub"></p>
+    <div id="villager-trade-offers" class="villager-trade-offers"></div>
+    <button id="villager-trade-close" class="secondary">Закрыть</button>
+  </div>
+</div>
+
+<!-- Creative inventory -->
+<div id="creative-screen" class="overlay hidden">
+  <div class="panel creative-panel">
+    <h1>Creative Inventory</h1>
+    <input type="text" id="creative-search" placeholder="Search items…" autocomplete="off"
+           style="margin:0 0 .7rem">
+    <div id="creative-grid" class="inv-grid"
+         style="max-height:15.5rem;overflow-y:auto;align-content:start;padding-right:.3rem"></div>
+    <div class="inv-section" style="margin:.9rem 0 0">
+      <h3>Hotbar</h3>
+      <div id="creative-hotbar" class="inv-grid"></div>
+    </div>
+    <p class="sub" style="margin:.7rem 0 0">
+      Click a block to pick it up, then click a hotbar slot to place it.
+      <kbd>E</kbd> or <kbd>Esc</kbd> to close.
+    </p>
+  </div>
+</div>
+
+<!-- Survival death and respawn -->
+<div id="death-screen" class="overlay hidden">
+  <div class="panel" style="max-width:28rem">
+    <h1 style="color:#e05c5c">Ты погиб</h1>
+    <p class="sub">Мир сохранён. Можно возродиться на точке появления; инвентарь в этой версии не теряется.</p>
+    <button id="btn-respawn">Возродиться</button>
+    <button class="secondary" id="btn-death-save">Сохранить мир</button>
+  </div>
+</div>
+
+<!-- Fatal error -->
+<div id="error-screen" class="overlay hidden">
+  <div class="panel" style="max-width:38rem">
+    <h1 style="color:#e05c5c">Something went wrong</h1>
+    <pre id="error-detail" style="white-space:pre-wrap;font-size:.78rem;line-height:1.5;color:#f0a0a0;margin:1rem 0"></pre>
+    <button id="btn-error-reload">Reload</button>
+  </div>
+</div>
+
+<div id="tab-player-list" class="hidden" aria-live="polite"><div class="tab-player-heading"><span>Игроки в мире</span><span class="tab-player-summary"></span></div><div class="tab-player-rows"></div></div>
+<div id="cursor-stack" class="hidden"></div>
+
+<script>
+  // Report module-load failures too: a failed static import prevents the game
+  // bootstrap module from running, which otherwise leaves a dead-looking menu.
+  (() => {
+    let reported = false;
+    const showFatal = (message) => {
+      if (reported) return;
+      reported = true;
+      const title = document.getElementById('title-screen');
+      const screen = document.getElementById('error-screen');
+      const detail = document.getElementById('error-detail');
+      if (title) title.classList.add('hidden');
+      if (screen) screen.classList.remove('hidden');
+      if (detail) detail.textContent = String(message);
+      document.body.classList.add('menu-active');
+    };
+    window.addEventListener('error', (event) => {
+      if (event.message || event.error) showFatal(event.error?.stack || event.message || 'Не удалось загрузить игровой модуль.');
+    });
+    window.addEventListener('unhandledrejection', (event) => {
+      showFatal(event.reason?.stack || event.reason?.message || event.reason || 'Ошибка запуска игры.');
+    });
+  })();
+</script>
+<script type="module">
+  import './src/ui/title_background.js';
+  import { boot } from './src/main.js';
+  boot().catch((err) => {
+    console.error(err);
+    // Do not leave an apparently clickable title screen on top of a failed boot.
+    document.getElementById('title-screen').classList.add('hidden');
+    document.body.classList.add('menu-active');
+    document.getElementById('error-screen').classList.remove('hidden');
+    document.getElementById('error-detail').textContent = String(err?.name ?? 'Error') + ': ' + String(err?.message ?? err) + String.fromCharCode(10) + String(err?.stack ?? '').split(String.fromCharCode(10)).slice(0, 8).join(String.fromCharCode(10));
+  });
+  document.getElementById('btn-error-reload').onclick = () => location.reload();
+</script>
+</body>
+</html>
+
+<style>
+#inventory-screen .inventory-panel,#creative-screen .creative-panel{background-image:none!important}
+#inventory-screen .inventory-panel::before,#creative-screen .creative-panel::before{content:none!important;display:none!important}
+#inventory-screen .armor-grid{display:grid;grid-template-columns:44px;gap:4px}
+#inventory-screen .armor-grid .slot{width:44px;height:44px;position:relative}
+#inventory-screen .armor-grid .slot:nth-child(1)::before{content:'Шлем'}
+#inventory-screen .armor-grid .slot:nth-child(2)::before{content:'Нагр.'}
+#inventory-screen .armor-grid .slot:nth-child(3)::before{content:'Пон.'}
+#inventory-screen .armor-grid .slot:nth-child(4)::before{content:'Бот.'}
+#inventory-screen .armor-grid .slot:empty::before{position:absolute;inset:0;display:grid;place-items:center;color:#bbb;font-size:9px;pointer-events:none}
+#inventory-screen .inventory-panel{background:#b9b9b9!important}
+</style>
