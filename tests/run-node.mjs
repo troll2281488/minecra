@@ -5,6 +5,7 @@ import './entity_animation_runtime.test.js';
 import './cem_expression.test.js';
 import './cem_runtime.test.js';
 import './bundled_sound_bank.test.js';
+import './enhanced_audio_bank.test.js';
 import './redstone_wire.test.js';
 import './redstone_devices.test.js';
 import './pistons.test.js';

@@ -90,7 +90,7 @@ export const BlockActionsMixin = {
     }
 
     this.entities?.spawnBlockParticles(x, y, z, state.block.id);
-    this.sounds?.play('break', state.block.soundGroup || 'stone');
+    this.sounds?.play('break', state.block.id || state.block.soundGroup || 'stone');
     this.world.setBlock(x, y, z, AIR.defaultState);
     this.multiplayer?.pushBlockChange(x, y, z, AIR.defaultState);
     this._refreshWallConnections({ x, y, z });
@@ -175,7 +175,7 @@ export const BlockActionsMixin = {
         this.inventory.consumeHeld(1);
         this.player.health = Math.max(0, this.player.health - 5);
       }
-      this.sounds?.play('cast');
+      this.sounds?.play('enderPearl');
       this.ui.toast('Телепортация эндер-жемчугом');
       return;
     }
@@ -278,7 +278,7 @@ export const BlockActionsMixin = {
             if (item) this.entities?.spawnItemStackAt(new ItemStack(item, 1), this.player.x, this.player.y + 0.5, this.player.z);
           }
         }
-        this.sounds?.play(plan.fluid === 'mc:lava' ? 'lava' : 'water');
+        this.sounds?.play(plan.type === 'scoop' ? (plan.fluid === 'mc:lava' ? 'bucketFillLava' : 'bucketFill') : (plan.fluid === 'mc:lava' ? 'bucketEmptyLava' : 'bucketEmpty'));
         this.ui.toast(plan.type === 'scoop' ? 'Жидкость набрана в ведро' : 'Жидкость вылита из ведра');
         return;
       }
@@ -295,7 +295,7 @@ export const BlockActionsMixin = {
         this.world.setBlock(x, y, z, empty);
         this.multiplayer?.pushBlockChange(x, y, z, empty);
         if (this.player.gamemode === GAMEMODE.SURVIVAL) this.inventory.addItem('mc:bone_meal', 1);
-        this.sounds?.play('place', 'wood');
+        this.sounds?.play('composterEmpty');
         this.ui.toast('Получена костная мука');
         return;
       }
@@ -313,7 +313,7 @@ export const BlockActionsMixin = {
         this.world.setBlock(x, y, z, next);
         this.multiplayer?.pushBlockChange(x, y, z, next);
       }
-      this.sounds?.play('place', 'wood');
+      this.sounds?.play(nextLevel >= 8 ? 'composterReady' : nextLevel !== level ? 'composterFillSuccess' : 'composterFill');
       this.ui.toast(nextLevel === level ? 'Предмет переработан, но слой не добавлен'
         : nextLevel >= 8 ? 'Компост готов — забери костную муку'
         : 'Компостер заполнен: ' + nextLevel + '/8');
@@ -429,7 +429,7 @@ export const BlockActionsMixin = {
         if (this.world.setBlock(this.hit.x, this.hit.y, this.hit.z, lit)) {
           this.multiplayer?.pushBlockChange(this.hit.x, this.hit.y, this.hit.z, lit);
           if (heldItem.id === 'mc:fire_charge') this.inventory.consumeHeld(1); else this.inventory.damageHeld(1);
-          this.sounds?.play('furnace');
+          this.sounds?.play('fire');
           this.ui.toast('Костёр разожжён');
         }
         return;
@@ -542,7 +542,7 @@ export const BlockActionsMixin = {
       const next = state.with('open', !state.get('open'));
       this.world.setBlock(x, y, z, next);
       this.multiplayer?.pushBlockChange(x, y, z, next);
-      this.sounds?.play('place', 'wood');
+      this.sounds?.play(next.get('open') ? 'doorOpen' : 'doorClose');
       return true;
     }
     if (this.hit && !sneaking && this.hit.state.block.renderShape === 'trapdoor') {
@@ -552,6 +552,7 @@ export const BlockActionsMixin = {
       const next = trapdoor.with('open', !trapdoor.get('open'));
       this.world.setBlock(this.hit.x, this.hit.y, this.hit.z, next);
       this.multiplayer?.pushBlockChange(this.hit.x, this.hit.y, this.hit.z, next);
+      this.sounds?.play(next.get('open') ? 'doorOpen' : 'doorClose');
       return true;
     }
     if (this.hit && !sneaking && this.hit.state.block.renderShape === 'door') {
@@ -569,6 +570,7 @@ export const BlockActionsMixin = {
         this.world.setBlock(this.hit.x, lowerY + 1, this.hit.z, nextUpper);
         this.multiplayer?.pushBlockChange(this.hit.x, lowerY, this.hit.z, nextLower);
         this.multiplayer?.pushBlockChange(this.hit.x, lowerY + 1, this.hit.z, nextUpper);
+        this.sounds?.play(open ? 'doorOpen' : 'doorClose');
       }
       return true;
     }
@@ -643,6 +645,7 @@ export const BlockActionsMixin = {
       if (leftover > 0) this.entities?.spawnItemStackAt(new ItemStack(ITEMS.get('mc:sweet_berries'), leftover), x, y + 0.5, z);
       this.world.setBlock(x, y, z, harvest.state);
       this.multiplayer?.pushBlockChange(x, y, z, harvest.state);
+      this.sounds?.play('sweetBerries');
       this.ui.toast(`Collected ${harvest.count} sweet berries`);
       return true;
     }
@@ -668,6 +671,7 @@ export const BlockActionsMixin = {
       if (this.world.setBlock(x, y, z, farmland)) {
         this.multiplayer?.pushBlockChange(x, y, z, farmland);
         if (survival) this.inventory.damageHeld(1);
+        this.sounds?.play('hoeTill');
         this.ui.toast('Farmland');
       }
       return true;
@@ -868,7 +872,7 @@ export const BlockActionsMixin = {
     }
     this._refreshWallConnections({ x: target.x, y: target.y, z: target.z },
       ...(block.renderShape === 'door' ? [{ x: target.x, y: target.y + 1, z: target.z }] : []));
-    this.sounds?.play('place', block.soundGroup || 'stone');
+    this.sounds?.play('place', block.id || block.soundGroup || 'stone');
     if (this.player.gamemode !== GAMEMODE.CREATIVE) this.inventory.consumeHeld(1);
   },
 

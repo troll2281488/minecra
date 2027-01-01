@@ -471,6 +471,7 @@ class Game {
     const portalContact = world.getBlock(Math.floor(player.x), Math.floor(player.y + 1), Math.floor(player.z)).block.id === 'mc:portal';
     if (portalContact && !this._portalTransition) {
       this._portalTransition = true;
+      this.sounds?.play('portal');
       const destination = world.dimension === 'nether' ? 'overworld' : 'nether';
       this._switchDimension(destination).catch((error) => this.ui.toast('Портал: ' + error.message, { error: true })).finally(() => { this._portalTransition = false; });
     }
@@ -480,9 +481,20 @@ class Game {
       player.ridingHorse.z = player.z;
       player.ridingHorse.yaw = player.yaw * Math.PI / 180;
     }
-    if (!player.ridingMinecart && player.onGround && Math.hypot(player.vx ?? 0, player.vz ?? 0) > 0.09) {
+    if (this._wasInWater !== undefined && !!player.inWater !== this._wasInWater) {
+      this.sounds?.play(player.inWater ? 'underwaterEnter' : 'underwaterExit', 'water');
+    }
+    this._wasInWater = !!player.inWater;
+    if (!player.ridingMinecart && player.inWater && Math.hypot(player.vx ?? 0, player.vy ?? 0, player.vz ?? 0) > 0.06) {
+      this.sounds?.swim();
+    } else if (!player.ridingMinecart && player.climbing && Math.abs(player.vy ?? 0) > 0.04) {
+      const climbBlock = world.getBlock(Math.floor(player.x), Math.floor(player.y + 0.4), Math.floor(player.z)).block;
+      this.sounds?.step(climbBlock.id === 'mc:vine' ? 'vine' : 'ladder');
+    } else if (!player.ridingMinecart && player.onGround && !player.inWater && Math.hypot(player.vx ?? 0, player.vz ?? 0) > 0.09) {
       const under = world.getBlock(Math.floor(player.x), Math.floor(player.y - 0.15), Math.floor(player.z)).block;
-      this.sounds?.step(under.soundGroup || 'stone');
+      if (!under.liquid && under.soundGroup !== 'none') {
+        this.sounds?.step(under.id || under.soundGroup || 'stone');
+      }
     }
     this.entities?.tick();
     // Observe health after player physics and mob simulation so fall, fire,
@@ -532,6 +544,8 @@ class Game {
           this._breakBlock();
         } else if (this.mining.tick(world, this.hit, this.inventory.held, conditions)) {
           this._breakBlock();
+        } else if (this.hit?.state?.block) {
+          this.sounds?.blockHit(this.hit.state.block.id || this.hit.state.block.soundGroup || 'stone');
         }
       } else {
         this.mining.reset();

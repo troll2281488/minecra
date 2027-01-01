@@ -682,6 +682,8 @@ export class MobSystem {
           mob.knockbackZ = (arrow.vz / length) * impulse;
           mob.pauseTicks = 0;
         }
+        this.game.sounds?.play('arrowHit');
+        this.game.sounds?.playMob?.(mob.type, mob.health <= 0 ? 'death' : 'hurt', 0.55);
         if (arrow.isTrident && arrow.loyaltyLevel > 0) { arrow.returning = true; continue; }
         if (arrow.isTrident) { this.arrows.splice(i, 1); continue; }
         if (arrow.piercingLevel > 0) {
@@ -706,6 +708,7 @@ export class MobSystem {
         }
         if (arrow.isTrident && arrow.loyaltyLevel > 0) { arrow.returning = true; continue; }
         if (arrow.isTrident) { this.arrows.splice(i, 1); continue; }
+        this.game.sounds?.play('arrowHit');
         arrow.stuck = true;
         arrow.stuckYaw = Math.atan2(-arrow.vx, arrow.vz);
         arrow.stuckPitch = Math.atan2(-arrow.vy, Math.hypot(arrow.vx, arrow.vz));
@@ -784,7 +787,9 @@ export class MobSystem {
             }
           }).catch(() => { drop.claiming = false; });
         } else {
+          const beforeCount = drop.stack.count;
           const leftover = this.game.inventory.add(drop.stack);
+          if (leftover < beforeCount) this.game.sounds?.play('pickup');
           if (leftover <= 0) this.droppedItems.splice(i, 1);
           else if (leftover < drop.stack.count) drop.stack.count = leftover;
         }
@@ -1513,10 +1518,11 @@ export class MobSystem {
     const previousHealth = mob.health;
     mob.health = Math.max(0, mob.health - finalDamage);
     if (previousHealth > 0 && mob.health <= 0 && ['zombie','skeleton','stray','creeper','spider','enderman','witch','slime','magma_cube','ghast','blaze','wither_skeleton','drowned','phantom','guardian','elder_guardian','silverfish','cave_spider'].includes(mob.type)) player.recordAdvancementEvent?.('killed_hostile', this.game.tickCount || 0);
-    this.game.sounds?.play('hit');
     if (isCritical) {
+      this.game.sounds?.play('crit');
       this.spawnBlockParticles(mob.x, mob.y + 1.0, mob.z, 'mc:glowstone');
     }
+    this.game.sounds?.playMob?.(mob.type, mob.health <= 0 ? 'death' : 'hurt', 0.55);
     mob.hurtTicks = 10;
     mob.anim.hurt = 1;
     mob.playerDamageTicks = 100;
@@ -1853,6 +1859,7 @@ export class MobSystem {
       if (distance > (this.game.simulationDistance || 6) * 16) continue;
       if (mob.type === 'chicken' && tickChickenEggLaying(mob)) {
         this.spawnItemStackAt(new ItemStack(ITEMS.get('mc:egg'), 1), mob.x, mob.y + 0.35, mob.z);
+        if (distance < 16) this.game.sounds?.play('chickenEgg');
       }
       if (mob.type === 'sheep') {
         const grazed = tickSheepGrassRegrowth(mob, world);
@@ -1941,6 +1948,7 @@ export class MobSystem {
 
       const creeperNear = mob.type === 'creeper' && player.gamemode === 'survival' && distance < profile.fuseRange && distance > 0.01;
       if (creeperNear) {
+        if (mob.fuseTicks === 0) this.game.sounds?.play('creeperFuse');
         mob.fuseTicks = Math.min(30, mob.fuseTicks + 1);
         mob.anim.fuse = mob.fuseTicks / 30;
         mob.targetYaw = Math.atan2(dx, dz);
@@ -2144,7 +2152,7 @@ export class MobSystem {
           projectile.damage = mob.type === 'blaze' ? 4 : profile.damage;
           projectile.slowness = mob.type === 'stray' || mob.type === 'witch';
           this.arrows.push(projectile);
-          this.game.sounds?.play(isArrowMob ? 'bow' : 'fire');
+          this.game.sounds?.play(isArrowMob ? 'skeletonShoot' : 'fire');
         }
         mob.targetYaw = Math.atan2(dx, dz);
       } else if (hostile && distance < (profile?.meleeRange ?? 1.35) && mob.type !== 'creeper') {
@@ -2162,6 +2170,7 @@ export class MobSystem {
       }
 
       if (mob.health <= 0) {
+        if (distance < 20) this.game.sounds?.playMob?.(mob.type, 'death', 0.55);
         for (const drop of rollMobDrops(mob.type)) this.game.inventory?.addItem(drop.id, drop.count);
         this._dropMobExperience(mob);
         this.mobs.splice(i, 1);

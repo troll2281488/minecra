@@ -213,7 +213,7 @@ const VILLAGER_CAREER_TEXTURES = Object.freeze([
   'armorer','toolsmith','butcher','leatherworker','fletcher','nitwit',
 ]);
 const MOB_UV = Object.freeze({
-  cow:[[18,4,12,18,10],[0,0,8,8,6],null,null,null,null,[0,0,8,8,6],[0,0,8,8,6]],
+  cow:[[18,4,12,18,10],[0,0,8,8,6],[0,16,4,12,4],[0,16,4,12,4],[0,16,4,12,4],[0,16,4,12,4],[22,0,1,3,1],[22,0,1,3,1]],
   pig:[[28,8,10,16,8],[0,0,8,8,8],[16,16,4,3,1],[0,16,4,6,4],[0,16,4,6,4],[0,16,4,6,4],[0,16,4,6,4]],
   sheep:[[28,8,8,16,6],[0,0,6,6,8],[0,16,4,12,4],[0,16,4,12,4],[0,16,4,12,4],[0,16,4,12,4]],
   chicken:[[0,9,6,8,6],[0,0,4,6,3],[14,0,4,2,2],[14,4,2,2,2],[26,0,3,5,3],[26,0,3,5,3]],
@@ -223,8 +223,8 @@ const MOB_UV = Object.freeze({
   stray:[[0,0,8,8,8],[16,16,8,12,4],[40,16,4,12,4],[40,16,4,12,4],[0,16,4,12,4],[0,16,4,12,4]],
   creeper:[[16,16,8,12,4],[0,0,8,8,8],[0,16,4,6,4],[0,16,4,6,4],[0,16,4,6,4],[0,16,4,6,4]],
   enderman:[[0,0,8,8,8],[0,16,8,12,4],[32,16,4,12,4],[32,16,4,12,4],[0,16,4,12,4],[0,16,4,12,4]],
-  spider:[[0,12,10,8,12],[32,4,8,8,8],[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2]],
-  cave_spider:[[0,12,10,8,12],[32,4,8,8,8],[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2]],
+  spider:[[0,12,10,8,12],[32,4,8,8,8],null,null,[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2]],
+  cave_spider:[[0,12,10,8,12],[32,4,8,8,8],null,null,[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2],[18,0,16,2,2]],
 });
 const PLAYER_SKIN_DATA_URL = 'data:image/png;base64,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';
 
@@ -1097,10 +1097,12 @@ void main(){ vec3 color=uColor.rgb; vec3 cell=floor(vLocalPos*8.0);
         gl.uniform1f(uniforms.uPartPivotY, pivotY);
         gl.uniform1f(uniforms.uSkinPart, skin ? partIndex : -1);
         gl.uniform1f(uniforms.uSkinLayer, pose.skinLayer ? 1 : 0);
-        // The old cuboid rig is not a vanilla geometry match. Apply the
-        // real mob skin only to its corresponding torso/head (and pig snout)
-        // UV islands; never project a face onto the legs.
-        const mobUv = mobTexture?.ready && partUv ? [partUv[0], partUv[1], ...(partBox ?? [1, 1, 1])] : mobTexture?.ready && !pose.vanillaModel ? MOB_UV[pose.mobType]?.[partIndex] : null;
+        // When a fallback rig has a real Minecraft texture mapped via MOB_UV,
+        // skip the extra untextured drawn facial cubes (eyes, mouths, nostrils)
+        // so the old drawn features never overlap the Minecraft face texture.
+        const fallbackUvTable = !skin && !pose.vanillaModel && mobTexture?.ready ? MOB_UV[pose.mobType] : null;
+        if (fallbackUvTable && !fallbackUvTable[partIndex]) continue;
+        const mobUv = mobTexture?.ready && partUv ? [partUv[0], partUv[1], ...(partBox ?? [1, 1, 1])] : fallbackUvTable ? fallbackUvTable[partIndex] : null;
         gl.uniform1f(uniforms.uMobEnabled, mobUv && !pose.itemSprite ? 1.0 : 0.0);
         gl.uniform1f(uniforms.uItemSprite, pose.itemSprite && mobTexture?.ready ? 1.0 : 0.0);
         gl.uniform2f(uniforms.uMobUV, mobUv?.[0] ?? 0, mobUv?.[1] ?? 0);
@@ -1569,7 +1571,7 @@ void main(){ vec3 color=uColor.rgb; vec3 cell=floor(vLocalPos*8.0);
           [[0.27,1.30,0.68],[0.075,0.24,0.075],[0.78,0.72,0.58,1]],
         ], mob.walkPhase, -1, -1, pulse * babyScale, {});
       }
-      if (mob.type === 'horse' && mob.horseArmor) {
+      if (mob.type === 'horse' && mob.horseArmor && !vanillaParts) {
         const armorColor = mob.horseArmor === 'diamond' ? [0.18,0.78,0.78,1]
           : mob.horseArmor === 'golden' ? [0.92,0.70,0.18,1] : [0.68,0.72,0.76,1];
         draw(mob.x, mob.y, mob.z, mob.yaw, [
@@ -1579,7 +1581,7 @@ void main(){ vec3 color=uColor.rgb; vec3 cell=floor(vLocalPos*8.0);
       }
       if (mob.type === 'sheep' && !mob.sheared && vanillaModel?.layers?.fur) {
         const furParts = vanillaLayerParts(vanillaModel, 'fur', mobAnimationBones ?? vanillaAnimation?.bones ?? null);
-        if (furParts) draw(mob.x, mob.y, mob.z, mob.yaw + Math.PI, furParts, mob.walkPhase, legs[0], legs[1], pulse * babyScale, {
+        if (furParts) draw(mob.x, mob.y - (death?.sink ?? 0), mob.z, mob.yaw, furParts, mob.walkPhase, legs[0], legs[1], pulse * babyScale * (death?.scale ?? 1), {
           hurt: (mob.hurtTicks || 0) > 0, animal: true, vanillaModel: true,
           mobType: mob.type, mobTextureKey: 'sheep_fur', idle: mob.anim?.idle ?? 0,
           walking: !!mob.anim?.walking, sourceAnimated,
