@@ -31,6 +31,7 @@ import { buildItemIconCache } from './render/item_icons.js';
 import { loadItsBrianTextures, setMinecraftUiTextures, loadPackRecord, decodePack, decodePackAnimations, decodePackItemTextures, decodePackEntityTextures } from './render/resource_pack.js';
 import { setHudSprites } from './ui/hud_bars.js';
 import { loadEntityModelPack } from './render/entity_models.js';
+import { loadFreshAnimationsPack, FreshAnimationsRuntime } from './render/cem_runtime.js';
 import { createContext, createTextureArray } from './render/gl.js';
 
 import { GAMEMODE, Player } from './entity/player.js';
@@ -95,6 +96,8 @@ export async function boot() {
   // continues and replaces the fallback as soon as the complete pack arrives.
   const texturePromise = loadItsBrianTextures(BLOCKS, ITEMS);
   const modelPromise = loadEntityModelPack();
+  const emptyFreshAnimations = new FreshAnimationsRuntime(null);
+  const freshAnimationsPromise = loadFreshAnimationsPack();
   // Optional remote art must never leave the player staring at a black screen.
   // Start the title screen with safe fallback textures if a mobile connection is
   // slow; the asset requests continue in the background but cannot block boot.
@@ -108,9 +111,10 @@ export async function boot() {
       resolve(fallback);
     }, 10000)),
   ]);
-  const [remoteTextures, entityModels] = await Promise.all([
+  const [remoteTextures, entityModels, freshAnimations] = await Promise.all([
     withBootFallback(texturePromise, emptyTextures, 'textures'),
     withBootFallback(modelPromise, emptyModels, 'models'),
+    withBootFallback(freshAnimationsPromise, emptyFreshAnimations, 'fresh-animations'),
   ]);
   // Apply locally imported Java resource-pack textures over the community defaults.
   // The ZIP import is user-initiated; saved overrides survive reloads in this browser.
@@ -155,7 +159,7 @@ export async function boot() {
   const textureTable = buildBlockTextureTable(BLOCKS, textures.index, savedJavaPack?.blockFaces);
   const icons = buildItemIconCache(ITEMS, BLOCKS, textures.data, textures.index, remoteTextures.items);
 
-  const game = new Game({ canvas, gl, textureArray, textureTable, icons, textures, entityModels, textureAnimations: localTextureAnimations, customMobTextures: localEntityTextures });
+  const game = new Game({ canvas, gl, textureArray, textureTable, icons, textures, entityModels, freshAnimations, textureAnimations: localTextureAnimations, customMobTextures: localEntityTextures });
   // The boot timeout must not permanently discard mob models on slower phones.
   // If the first 10 seconds elapsed, install the full model/animation pack later.
   if (entityModels === emptyModels) {
@@ -165,6 +169,14 @@ export async function boot() {
         console.info('[models] Full mob models and animations loaded after startup.');
       }
     }).catch((error) => console.warn('[models] Late mob model load failed:', error));
+  }
+  if (freshAnimations === emptyFreshAnimations) {
+    freshAnimationsPromise.then((loadedFresh) => {
+      if (loadedFresh?.loaded) {
+        game.freshAnimations = loadedFresh;
+        console.info('[fresh-animations] CEM mob animations installed after startup.');
+      }
+    }).catch((error) => console.warn('[fresh-animations] Late load failed:', error));
   }
 
   // Development handle. Cheap, and the alternative when something looks wrong
@@ -181,7 +193,7 @@ export async function boot() {
 // ---------------------------------------------------------------------------
 
 class Game {
-  constructor({ canvas, gl, textureArray, textureTable, icons, textures, entityModels, textureAnimations = new Map(), customMobTextures = new Map() }) {
+  constructor({ canvas, gl, textureArray, textureTable, icons, textures, entityModels, freshAnimations = null, textureAnimations = new Map(), customMobTextures = new Map() }) {
     this.canvas = canvas;
     this.gl = gl;
     this.textureArray = textureArray;
@@ -190,6 +202,7 @@ class Game {
     this.textureAnimations = textureAnimations;
     this._animatedFrameByName = new Map();
     this.entityModels = entityModels; // Full upstream geometry + animation data, loaded locally.
+    this.freshAnimations = freshAnimations; // Fresh Animations CEM runtime driving existing models.
     this.customMobTextures = customMobTextures;
 
     this.ui = new UI(icons);

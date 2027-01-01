@@ -808,85 +808,90 @@ void main(){ vec3 color=uColor.rgb; vec3 cell=floor(vLocalPos*8.0);
       [[-0.125, 0.375, 0], [0.25, 0.75, 0.25], [0.16, 0.24, 0.48, 1]],
       [[0.125, 0.375, 0], [0.25, 0.75, 0.25], [0.16, 0.24, 0.48, 1]],
     ];
+    const humanBoneNames = ['head', 'body', 'left_arm', 'right_arm', 'left_leg', 'right_leg'];
+    const humanPivotYs = [1.50, 1.00, 1.375, 1.375, 0.75, 0.75];
     const zombie = human.map(([o, size, color], i) => [
       o, size, i === 0 || i === 2 || i === 3 ? [0.28, 0.62, 0.25, 1] :
         i === 1 ? [0.12, 0.34, 0.20, 1] : [0.12, 0.22, 0.58, 1],
+      null, null, null, humanBoneNames[i], humanPivotYs[i],
     ]);
     const sheep = [
-      [[0, 0.83, 0], [0.82, 0.72, 1.05], [0.88, 0.86, 0.78, 1]],
-      [[0, 1.13, 0.58], [0.42, 0.42, 0.42], [0.82, 0.72, 0.62, 1]],
-      [[-0.25, 0.28, -0.32], [0.18, 0.56, 0.18], [0.38, 0.34, 0.30, 1]],
-      [[0.25, 0.28, -0.32], [0.18, 0.56, 0.18], [0.38, 0.34, 0.30, 1]],
-      [[-0.25, 0.28, 0.32], [0.18, 0.56, 0.18], [0.38, 0.34, 0.30, 1]],
-      [[0.25, 0.28, 0.32], [0.18, 0.56, 0.18], [0.38, 0.34, 0.30, 1]],
-      [[-0.11, 1.20, 0.79], [0.045, 0.055, 0.025], [0.08, 0.06, 0.05, 1]],
-      [[0.11, 1.20, 0.79], [0.045, 0.055, 0.025], [0.08, 0.06, 0.05, 1]],
-      [[0, 1.02, 0.80], [0.16, 0.10, 0.035], [0.72, 0.42, 0.40, 1]],
+      [[0, 0.83, 0], [0.82, 0.72, 1.05], [0.88, 0.86, 0.78, 1], null, null, null, 'body', 0.83],
+      [[0, 1.13, 0.58], [0.42, 0.42, 0.42], [0.82, 0.72, 0.62, 1], null, null, null, 'head', 1.10],
+      [[-0.25, 0.28, -0.32], [0.18, 0.56, 0.18], [0.38, 0.34, 0.30, 1], null, null, null, 'leg1', 0.56],
+      [[0.25, 0.28, -0.32], [0.18, 0.56, 0.18], [0.38, 0.34, 0.30, 1], null, null, null, 'leg2', 0.56],
+      [[-0.25, 0.28, 0.32], [0.18, 0.56, 0.18], [0.38, 0.34, 0.30, 1], null, null, null, 'leg3', 0.56],
+      [[0.25, 0.28, 0.32], [0.18, 0.56, 0.18], [0.38, 0.34, 0.30, 1], null, null, null, 'leg4', 0.56],
+      [[-0.11, 1.20, 0.79], [0.045, 0.055, 0.025], [0.08, 0.06, 0.05, 1], null, null, null, 'head', 1.10],
+      [[0.11, 1.20, 0.79], [0.045, 0.055, 0.025], [0.08, 0.06, 0.05, 1], null, null, null, 'head', 1.10],
+      [[0, 1.02, 0.80], [0.16, 0.10, 0.035], [0.72, 0.42, 0.40, 1], null, null, null, 'head', 1.10],
     ];
     const pig = [
-      [[0, 0.72, 0], [0.72, 0.58, 1.0], [0.88, 0.48, 0.55, 1]],
-      [[0, 0.94, 0.53], [0.44, 0.42, 0.42], [0.90, 0.57, 0.62, 1]],
-      [[0, 0.88, 0.78], [0.24, 0.20, 0.12], [0.68, 0.30, 0.38, 1]],
-      [[-0.23, 0.25, -0.32], [0.18, 0.48, 0.18], [0.48, 0.32, 0.36, 1]],
-      [[0.23, 0.25, -0.32], [0.18, 0.48, 0.18], [0.48, 0.32, 0.36, 1]],
-      [[-0.23, 0.25, 0.32], [0.18, 0.48, 0.18], [0.48, 0.32, 0.36, 1]],
-      [[0.23, 0.25, 0.32], [0.18, 0.48, 0.18], [0.48, 0.32, 0.36, 1]],
-      [[-0.11, 1.04, 0.735], [0.05, 0.055, 0.025], [0.08, 0.04, 0.04, 1]],
-      [[0.11, 1.04, 0.735], [0.05, 0.055, 0.025], [0.08, 0.04, 0.04, 1]],
-      [[-0.055, 0.89, 0.845], [0.035, 0.045, 0.018], [0.22, 0.08, 0.10, 1]],
-      [[0.055, 0.89, 0.845], [0.035, 0.045, 0.018], [0.22, 0.08, 0.10, 1]],
+      [[0, 0.72, 0], [0.72, 0.58, 1.0], [0.88, 0.48, 0.55, 1], null, null, null, 'body', 0.72],
+      [[0, 0.94, 0.53], [0.44, 0.42, 0.42], [0.90, 0.57, 0.62, 1], null, null, null, 'head', 0.92],
+      [[0, 0.88, 0.78], [0.24, 0.20, 0.12], [0.68, 0.30, 0.38, 1], null, null, null, 'head', 0.92],
+      [[-0.23, 0.25, -0.32], [0.18, 0.48, 0.18], [0.48, 0.32, 0.36, 1], null, null, null, 'leg1', 0.49],
+      [[0.23, 0.25, -0.32], [0.18, 0.48, 0.18], [0.48, 0.32, 0.36, 1], null, null, null, 'leg2', 0.49],
+      [[-0.23, 0.25, 0.32], [0.18, 0.48, 0.18], [0.48, 0.32, 0.36, 1], null, null, null, 'leg3', 0.49],
+      [[0.23, 0.25, 0.32], [0.18, 0.48, 0.18], [0.48, 0.32, 0.36, 1], null, null, null, 'leg4', 0.49],
+      [[-0.11, 1.04, 0.735], [0.05, 0.055, 0.025], [0.08, 0.04, 0.04, 1], null, null, null, 'head', 0.92],
+      [[0.11, 1.04, 0.735], [0.05, 0.055, 0.025], [0.08, 0.04, 0.04, 1], null, null, null, 'head', 0.92],
+      [[-0.055, 0.89, 0.845], [0.035, 0.045, 0.018], [0.22, 0.08, 0.10, 1], null, null, null, 'head', 0.92],
+      [[0.055, 0.89, 0.845], [0.035, 0.045, 0.018], [0.22, 0.08, 0.10, 1], null, null, null, 'head', 0.92],
     ];
     const cow = [
-      [[0, 0.78, 0], [0.86, 0.82, 1.12], [0.42, 0.28, 0.18, 1]],
-      [[0, 1.08, 0.62], [0.48, 0.48, 0.46], [0.48, 0.32, 0.22, 1]],
-      [[-0.26, 0.30, -0.34], [0.18, 0.58, 0.18], [0.30, 0.22, 0.14, 1]],
-      [[0.26, 0.30, -0.34], [0.18, 0.58, 0.18], [0.30, 0.22, 0.14, 1]],
-      [[-0.26, 0.30, 0.34], [0.18, 0.58, 0.18], [0.30, 0.22, 0.14, 1]],
-      [[0.26, 0.30, 0.34], [0.18, 0.58, 0.18], [0.30, 0.22, 0.14, 1]],
-      [[-0.29, 1.22, 0.57], [0.12, 0.12, 0.22], [0.82, 0.78, 0.68, 1]],
-      [[0.29, 1.22, 0.57], [0.12, 0.12, 0.22], [0.82, 0.78, 0.68, 1]],
+      [[0, 0.78, 0], [0.86, 0.82, 1.12], [0.42, 0.28, 0.18, 1], null, null, null, 'body', 0.78],
+      [[0, 1.08, 0.62], [0.48, 0.48, 0.46], [0.48, 0.32, 0.22, 1], null, null, null, 'head', 1.06],
+      [[-0.26, 0.30, -0.34], [0.18, 0.58, 0.18], [0.30, 0.22, 0.14, 1], null, null, null, 'leg1', 0.59],
+      [[0.26, 0.30, -0.34], [0.18, 0.58, 0.18], [0.30, 0.22, 0.14, 1], null, null, null, 'leg2', 0.59],
+      [[-0.26, 0.30, 0.34], [0.18, 0.58, 0.18], [0.30, 0.22, 0.14, 1], null, null, null, 'leg3', 0.59],
+      [[0.26, 0.30, 0.34], [0.18, 0.58, 0.18], [0.30, 0.22, 0.14, 1], null, null, null, 'leg4', 0.59],
+      [[-0.29, 1.22, 0.57], [0.12, 0.12, 0.22], [0.82, 0.78, 0.68, 1], null, null, null, 'head', 1.06],
+      [[0.29, 1.22, 0.57], [0.12, 0.12, 0.22], [0.82, 0.78, 0.68, 1], null, null, null, 'head', 1.06],
     ];
     const creeper = [
-      [[0, 0.82, 0], [0.58, 1.02, 0.58], [0.20, 0.62, 0.18, 1]],
-      [[0, 1.55, 0.02], [0.62, 0.62, 0.62], [0.22, 0.66, 0.20, 1]],
-      [[-0.19, 0.24, -0.18], [0.22, 0.48, 0.22], [0.16, 0.52, 0.15, 1]],
-      [[0.19, 0.24, -0.18], [0.22, 0.48, 0.22], [0.16, 0.52, 0.15, 1]],
-      [[-0.19, 0.24, 0.18], [0.22, 0.48, 0.22], [0.16, 0.52, 0.15, 1]],
-      [[0.19, 0.24, 0.18], [0.22, 0.48, 0.22], [0.16, 0.52, 0.15, 1]],
-      [[-0.15, 1.65, 0.34], [0.12, 0.12, 0.035], [0.04, 0.08, 0.04, 1]],
-      [[0.15, 1.65, 0.34], [0.12, 0.12, 0.035], [0.04, 0.08, 0.04, 1]],
-      [[0, 1.42, 0.35], [0.12, 0.22, 0.035], [0.04, 0.08, 0.04, 1]],
+      [[0, 0.82, 0], [0.58, 1.02, 0.58], [0.20, 0.62, 0.18, 1], null, null, null, 'body', 0.82],
+      [[0, 1.55, 0.02], [0.62, 0.62, 0.62], [0.22, 0.66, 0.20, 1], null, null, null, 'head', 1.33],
+      [[-0.19, 0.24, -0.18], [0.22, 0.48, 0.22], [0.16, 0.52, 0.15, 1], null, null, null, 'leg1', 0.48],
+      [[0.19, 0.24, -0.18], [0.22, 0.48, 0.22], [0.16, 0.52, 0.15, 1], null, null, null, 'leg2', 0.48],
+      [[-0.19, 0.24, 0.18], [0.22, 0.48, 0.22], [0.16, 0.52, 0.15, 1], null, null, null, 'leg3', 0.48],
+      [[0.19, 0.24, 0.18], [0.22, 0.48, 0.22], [0.16, 0.52, 0.15, 1], null, null, null, 'leg4', 0.48],
+      [[-0.15, 1.65, 0.34], [0.12, 0.12, 0.035], [0.04, 0.08, 0.04, 1], null, null, null, 'head', 1.33],
+      [[0.15, 1.65, 0.34], [0.12, 0.12, 0.035], [0.04, 0.08, 0.04, 1], null, null, null, 'head', 1.33],
+      [[0, 1.42, 0.35], [0.12, 0.22, 0.035], [0.04, 0.08, 0.04, 1], null, null, null, 'head', 1.33],
     ];
     const skeleton = human.map(([o, size], i) => [
       o, size, i === 0 ? [0.82, 0.82, 0.76, 1] : i === 1 ? [0.78, 0.78, 0.72, 1] : [0.88, 0.87, 0.80, 1],
+      null, null, null, humanBoneNames[i], humanPivotYs[i],
     ]);
     const enderman = [
-      [[0, 2.42, 0], [0.30, 0.48, 0.30], [0.08, 0.07, 0.12, 1]],
-      [[0, 1.52, 0], [0.38, 1.30, 0.25], [0.09, 0.08, 0.13, 1]],
-      [[-0.30, 1.55, 0], [0.14, 1.28, 0.14], [0.08, 0.07, 0.12, 1]],
-      [[0.30, 1.55, 0], [0.14, 1.28, 0.14], [0.08, 0.07, 0.12, 1]],
-      [[-0.11, 0.38, 0], [0.15, 0.76, 0.16], [0.07, 0.06, 0.11, 1]],
-      [[0.11, 0.38, 0], [0.15, 0.76, 0.16], [0.07, 0.06, 0.11, 1]],
-      [[-0.105, 2.44, 0.16], [0.08, 0.045, 0.035], [0.92, 0.12, 0.30, 1]],
-      [[0.105, 2.44, 0.16], [0.08, 0.045, 0.035], [0.92, 0.12, 0.30, 1]],
+      [[0, 2.42, 0], [0.30, 0.48, 0.30], [0.08, 0.07, 0.12, 1], null, null, null, 'head', 2.18],
+      [[0, 1.52, 0], [0.38, 1.30, 0.25], [0.09, 0.08, 0.13, 1], null, null, null, 'body', 1.52],
+      [[-0.30, 1.55, 0], [0.14, 1.28, 0.14], [0.08, 0.07, 0.12, 1], null, null, null, 'left_arm', 2.15],
+      [[0.30, 1.55, 0], [0.14, 1.28, 0.14], [0.08, 0.07, 0.12, 1], null, null, null, 'right_arm', 2.15],
+      [[-0.11, 0.38, 0], [0.15, 0.76, 0.16], [0.07, 0.06, 0.11, 1], null, null, null, 'left_leg', 0.76],
+      [[0.11, 0.38, 0], [0.15, 0.76, 0.16], [0.07, 0.06, 0.11, 1], null, null, null, 'right_leg', 0.76],
+      [[-0.105, 2.44, 0.16], [0.08, 0.045, 0.035], [0.92, 0.12, 0.30, 1], null, null, null, 'head', 2.18],
+      [[0.105, 2.44, 0.16], [0.08, 0.045, 0.035], [0.92, 0.12, 0.30, 1], null, null, null, 'head', 2.18],
     ];
     const spider = [
-      [[0, 0.52, 0], [0.72, 0.42, 0.82], [0.12, 0.10, 0.09, 1]],
-      [[0, 0.68, 0.48], [0.48, 0.40, 0.48], [0.16, 0.12, 0.10, 1]],
-      [[-0.13, 0.76, 0.73], [0.07, 0.07, 0.035], [0.88, 0.12, 0.08, 1]],
-      [[0.13, 0.76, 0.73], [0.07, 0.07, 0.035], [0.88, 0.12, 0.08, 1]],
-      ...[-1, 1].flatMap(side => [-1, 1, 2, 3].map((n) => [
+      [[0, 0.52, 0], [0.72, 0.42, 0.82], [0.12, 0.10, 0.09, 1], null, null, null, 'body', 0.52],
+      [[0, 0.68, 0.48], [0.48, 0.40, 0.48], [0.16, 0.12, 0.10, 1], null, null, null, 'head', 0.68],
+      [[-0.13, 0.76, 0.73], [0.07, 0.07, 0.035], [0.88, 0.12, 0.08, 1], null, null, null, 'head', 0.68],
+      [[0.13, 0.76, 0.73], [0.07, 0.07, 0.035], [0.88, 0.12, 0.08, 1], null, null, null, 'head', 0.68],
+      ...[-1, 1].flatMap((side, si) => [-1, 1, 2, 3].map((n, ni) => [
         [side * (0.32 + (n % 2) * 0.08), 0.43, (n - 1.5) * 0.23],
         [0.52, 0.09, 0.09], [0.10, 0.08, 0.07, 1],
+        null, null, null, `leg${ni * 2 + si + 1}`, 0.48,
       ])),
     ];
     const chicken = [
-      [[0, 0.62, 0], [0.52, 0.62, 0.58], [0.91, 0.90, 0.82, 1]],
-      [[0, 1.00, 0.28], [0.34, 0.34, 0.34], [0.94, 0.92, 0.86, 1]],
-      [[0, 0.95, 0.49], [0.24, 0.12, 0.18], [0.88, 0.24, 0.12, 1]],
-      [[0, 0.77, 0.55], [0.12, 0.08, 0.12], [0.96, 0.65, 0.12, 1]],
-      [[-0.16, 0.20, -0.12], [0.10, 0.38, 0.10], [0.91, 0.72, 0.22, 1]],
-      [[0.16, 0.20, -0.12], [0.10, 0.38, 0.10], [0.91, 0.72, 0.22, 1]],
+      [[0, 0.62, 0], [0.52, 0.62, 0.58], [0.91, 0.90, 0.82, 1], null, null, null, 'body', 0.62],
+      [[0, 1.00, 0.28], [0.34, 0.34, 0.34], [0.94, 0.92, 0.86, 1], null, null, null, 'head', 0.90],
+      [[0, 0.95, 0.49], [0.24, 0.12, 0.18], [0.88, 0.24, 0.12, 1], null, null, null, 'head', 0.90],
+      [[0, 0.77, 0.55], [0.12, 0.08, 0.12], [0.96, 0.65, 0.12, 1], null, null, null, 'head', 0.90],
+      [[-0.16, 0.20, -0.12], [0.10, 0.38, 0.10], [0.91, 0.72, 0.22, 1], null, null, null, 'left_leg', 0.39],
+      [[0.16, 0.20, -0.12], [0.10, 0.38, 0.10], [0.91, 0.72, 0.22, 1], null, null, null, 'right_leg', 0.39],
     ];
     const draw = (x, y, z, yaw, parts, walkPhase = 0, legStart = -1, legEnd = -1, pulse = 1, pose = {}, skin = false) => {
       gl.uniform3f(uniforms.uPlayerPos, x, y, z);
@@ -1066,6 +1071,13 @@ void main(){ vec3 color=uColor.rgb; vec3 cell=floor(vLocalPos*8.0);
             pivot[1] = 0.75 + dy * Math.cos(bodyTilt);
             pivot[2] += dy * Math.sin(bodyTilt);
           }
+          const relative = [offset[0] - pivot[0], offset[1] - pivot[1], offset[2] - pivot[2]];
+          const rotated = rotateModelPoint(relative, animatedRotation);
+          partOffset[0] = pivot[0] + rotated[0];
+          partOffset[1] = pivot[1] + rotated[1];
+          partOffset[2] = pivot[2] + rotated[2];
+        } else if (animationBone && !skin && !pose.vanillaModel) {
+          const pivot = [offset[0], Number.isFinite(partPivotY) ? partPivotY : offset[1], offset[2]];
           const relative = [offset[0] - pivot[0], offset[1] - pivot[1], offset[2] - pivot[2]];
           const rotated = rotateModelPoint(relative, animatedRotation);
           partOffset[0] = pivot[0] + rotated[0];
@@ -1366,51 +1378,51 @@ void main(){ vec3 color=uColor.rgb; vec3 cell=floor(vLocalPos*8.0);
       const vanillaModel = this.entityModels?.getModel?.('minecraft:' + mob.type);
       let vanillaParts = null;
       const beeFallback = [
-        [[0,1.05,0],[0.48,0.42,0.58],[0.93,0.68,0.12,1]],
-        [[0,1.10,0.29],[0.28,0.28,0.20],[0.18,0.14,0.08,1]],
-        [[-0.23,1.30,0],[0.42,0.035,0.42],[0.86,0.91,0.94,0.72]],
-        [[0.23,1.30,0],[0.42,0.035,0.42],[0.86,0.91,0.94,0.72]],
-        [[-0.18,0.76,0.08],[0.035,0.22,0.035],[0.16,0.12,0.07,1]],
-        [[0.18,0.76,0.08],[0.035,0.22,0.035],[0.16,0.12,0.07,1]],
+        [[0,1.05,0],[0.48,0.42,0.58],[0.93,0.68,0.12,1], null, null, null, 'body', 1.05],
+        [[0,1.10,0.29],[0.28,0.28,0.20],[0.18,0.14,0.08,1], null, null, null, 'body', 1.05],
+        [[-0.23,1.30,0],[0.42,0.035,0.42],[0.86,0.91,0.94,0.72], null, null, null, 'left_wing', 1.30],
+        [[0.23,1.30,0],[0.42,0.035,0.42],[0.86,0.91,0.94,0.72], null, null, null, 'right_wing', 1.30],
+        [[-0.18,0.76,0.08],[0.035,0.22,0.035],[0.16,0.12,0.07,1], null, null, null, 'front_left_leg', 0.87],
+        [[0.18,0.76,0.08],[0.035,0.22,0.035],[0.16,0.12,0.07,1], null, null, null, 'front_right_leg', 0.87],
       ];
       const allayFallback = [
-        [[0,1.02,0],[0.34,0.42,0.24],[0.66,0.83,0.91,1]],
-        [[0,1.40,0.04],[0.38,0.36,0.34],[0.72,0.88,0.94,1]],
-        [[-0.28,1.18,0],[0.035,0.44,0.24],[0.78,0.91,0.95,0.8]],
-        [[0.28,1.18,0],[0.035,0.44,0.24],[0.78,0.91,0.95,0.8]],
+        [[0,1.02,0],[0.34,0.42,0.24],[0.66,0.83,0.91,1], null, null, null, 'body', 1.02],
+        [[0,1.40,0.04],[0.38,0.36,0.34],[0.72,0.88,0.94,1], null, null, null, 'head', 1.24],
+        [[-0.28,1.18,0],[0.035,0.44,0.24],[0.78,0.91,0.95,0.8], null, null, null, 'left_wing', 1.22],
+        [[0.28,1.18,0],[0.035,0.44,0.24],[0.78,0.91,0.95,0.8], null, null, null, 'right_wing', 1.22],
       ];
       const axolotlFallback = [
-        [[0,0.72,0],[0.34,0.30,0.72],[0.85,0.68,0.72,1]],
-        [[0,0.82,0.38],[0.30,0.25,0.30],[0.92,0.77,0.79,1]],
-        [[-0.28,0.92,0.38],[0.22,0.08,0.08],[0.91,0.31,0.47,1]],
-        [[0.28,0.92,0.38],[0.22,0.08,0.08],[0.91,0.31,0.47,1]],
-        [[0,0.70,-0.40],[0.12,0.16,0.25],[0.91,0.55,0.64,1]],
+        [[0,0.72,0],[0.34,0.30,0.72],[0.85,0.68,0.72,1], null, null, null, 'body', 0.72],
+        [[0,0.82,0.38],[0.30,0.25,0.30],[0.92,0.77,0.79,1], null, null, null, 'head', 0.80],
+        [[-0.28,0.92,0.38],[0.22,0.08,0.08],[0.91,0.31,0.47,1], null, null, null, 'left_gills', 0.90],
+        [[0.28,0.92,0.38],[0.22,0.08,0.08],[0.91,0.31,0.47,1], null, null, null, 'right_gills', 0.90],
+        [[0,0.70,-0.40],[0.12,0.16,0.25],[0.91,0.55,0.64,1], null, null, null, 'tail', 0.70],
       ];
       const frogFallback = [
-        [[0,0.68,0],[0.48,0.30,0.54],[0.42,0.67,0.27,1]],
-        [[0,0.92,0.27],[0.42,0.34,0.34],[0.48,0.73,0.31,1]],
-        [[-0.30,0.48,0.18],[0.22,0.20,0.22],[0.36,0.57,0.22,1]],
-        [[0.30,0.48,0.18],[0.22,0.20,0.22],[0.36,0.57,0.22,1]],
+        [[0,0.68,0],[0.48,0.30,0.54],[0.42,0.67,0.27,1], null, null, null, 'body', 0.68],
+        [[0,0.92,0.27],[0.42,0.34,0.34],[0.48,0.73,0.31,1], null, null, null, 'head', 0.86],
+        [[-0.30,0.48,0.18],[0.22,0.20,0.22],[0.36,0.57,0.22,1], null, null, null, 'left_leg', 0.58],
+        [[0.30,0.48,0.18],[0.22,0.20,0.22],[0.36,0.57,0.22,1], null, null, null, 'right_leg', 0.58],
       ];
       const tadpoleFallback = [
-        [[0,0.62,0],[0.20,0.18,0.24],[0.26,0.39,0.35,1]],
-        [[0,0.58,-0.20],[0.08,0.06,0.34],[0.22,0.34,0.30,1]],
+        [[0,0.62,0],[0.20,0.18,0.24],[0.26,0.39,0.35,1], null, null, null, 'body', 0.62],
+        [[0,0.58,-0.20],[0.08,0.06,0.34],[0.22,0.34,0.30,1], null, null, null, 'tail', 0.58],
       ];
       const wardenFallback = [
-        [[0,1.02,0],[0.70,0.92,0.46],[0.10,0.20,0.22,1]],
-        [[0,1.78,0],[0.62,0.58,0.50],[0.12,0.25,0.27,1]],
-        [[-0.39,1.18,0],[0.28,0.82,0.28],[0.10,0.21,0.24,1]],
-        [[0.39,1.18,0],[0.28,0.82,0.28],[0.10,0.21,0.24,1]],
-        [[-0.20,0.40,0],[0.28,0.72,0.28],[0.08,0.17,0.19,1]],
-        [[0.20,0.40,0],[0.28,0.72,0.28],[0.08,0.17,0.19,1]],
+        [[0,1.02,0],[0.70,0.92,0.46],[0.10,0.20,0.22,1], null, null, null, 'body', 1.02],
+        [[0,1.78,0],[0.62,0.58,0.50],[0.12,0.25,0.27,1], null, null, null, 'head', 1.52],
+        [[-0.39,1.18,0],[0.28,0.82,0.28],[0.10,0.21,0.24,1], null, null, null, 'left_arm', 1.54],
+        [[0.39,1.18,0],[0.28,0.82,0.28],[0.10,0.21,0.24,1], null, null, null, 'right_arm', 1.54],
+        [[-0.20,0.40,0],[0.28,0.72,0.28],[0.08,0.17,0.19,1], null, null, null, 'left_leg', 0.76],
+        [[0.20,0.40,0],[0.28,0.72,0.28],[0.08,0.17,0.19,1], null, null, null, 'right_leg', 0.76],
       ];
       const villagerFallback = [
-        [[0,0.98,0],[0.43,0.72,0.34],[0.48,0.30,0.18,1]],
-        [[0,1.62,0],[0.48,0.48,0.42],[0.67,0.50,0.36,1]],
-        [[0,1.57,0.25],[0.12,0.22,0.18],[0.42,0.25,0.17,1]],
-        [[-0.19,1.12,0.02],[0.18,0.58,0.22],[0.48,0.30,0.18,1]],
-        [[-0.13,0.39,0],[0.20,0.70,0.22],[0.34,0.25,0.18,1]],
-        [[0.13,0.39,0],[0.20,0.70,0.22],[0.34,0.25,0.18,1]],
+        [[0,0.98,0],[0.43,0.72,0.34],[0.48,0.30,0.18,1], null, null, null, 'body', 0.98],
+        [[0,1.62,0],[0.48,0.48,0.42],[0.67,0.50,0.36,1], null, null, null, 'head', 1.40],
+        [[0,1.57,0.25],[0.12,0.22,0.18],[0.42,0.25,0.17,1], null, null, null, 'head', 1.40],
+        [[-0.19,1.12,0.02],[0.18,0.58,0.22],[0.48,0.30,0.18,1], null, null, null, 'arms', 1.35],
+        [[-0.13,0.39,0],[0.20,0.70,0.22],[0.34,0.25,0.18,1], null, null, null, 'left_leg', 0.74],
+        [[0.13,0.39,0],[0.20,0.70,0.22],[0.34,0.25,0.18,1], null, null, null, 'right_leg', 0.74],
       ];
       let parts = vanillaParts ?? (mob.type === 'bee' ? beeFallback : mob.type === 'allay' ? allayFallback : mob.type === 'axolotl' ? axolotlFallback : mob.type === 'frog' ? frogFallback : mob.type === 'tadpole' ? tadpoleFallback : mob.type === 'warden' ? wardenFallback : mob.type === 'villager' ? villagerFallback
         : mob.type === 'zombie' ? zombie
@@ -1457,10 +1469,37 @@ void main(){ vec3 color=uColor.rgb; vec3 cell=floor(vLocalPos*8.0);
         attackProgress: mob.anim?.attack > 1 ? mob.anim.attack / 8 : (mob.anim?.attack ?? 0),
         hurtProgress: Math.min(1, (mob.hurtTicks ?? 0) / 10),
       }, vanillaModel);
-      const mobAnimationBones = smoothEntityAnimation(mob, {
-        ...proceduralMobBones,
-        ...(vanillaAnimation?.bones ?? {}),
-      });
+      const freshBones = this.freshAnimations?.evaluate?.(mob, mob.type, {
+        age: Number.isFinite(mob.animAge) ? mob.animAge : idlePhase / 0.045,
+        worldTime: this.world?.time ?? 0,
+        limbSwing: mob.walkPhase ?? 0,
+        limbSpeed: Number.isFinite(mob.limbSpeed) ? mob.limbSpeed : (mob.anim?.walking ? (mob.sprinting ? 0.9 : 0.45) : 0),
+        headYaw: mob.headYaw ?? 0,
+        headPitch: mob.headPitch ?? 0,
+        rotY: mob.yaw ?? 0,
+        playerX: this.player?.x ?? 0,
+        playerY: this.player?.y ?? 0,
+        playerZ: this.player?.z ?? 0,
+        hurtTime: mob.hurtTicks ?? 0,
+        deathTime: mob.dying ? Math.max(0, 20 - (mob.deathTicks ?? 20)) : 0,
+        swingProgress: Math.min(1, Math.max(0, mob.anim?.attack > 1 ? mob.anim.attack / 8 : (mob.anim?.attack ?? 0))),
+        baby: (mob.ageTicks ?? 0) < 0,
+        onGround: mob.onGround ?? (!mob.airborne && !mob.flying),
+        inWater: !!mob.inWater,
+        inLava: !!mob.inLava,
+        riding: !!mob.riding,
+        ridden: !!mob.ridden,
+        sitting: !!mob.sitting,
+        tamed: !!mob.tamed,
+        angry: !!mob.angry || !!mob.isAngry,
+        aggressive: !!mob.aggressive || (mob.anim?.attack ?? 0) > 0 || (mob.anim?.fuse ?? 0) > 0,
+        sprinting: !!mob.sprinting,
+        sneaking: !!mob.sneaking,
+        ruleIndex: mob.eating || mob.grazing || (mob.beePollenTicks ?? 0) > 0 ? 2 : 0,
+      }, vanillaModel);
+      const mobAnimationBones = smoothEntityAnimation(mob, freshBones
+        ? { ...proceduralMobBones, ...freshBones }
+        : { ...proceduralMobBones, ...(vanillaAnimation?.bones ?? {}) });
       const sourceAnimated = hasEntityAnimationPose({ bones: mobAnimationBones });
       vanillaParts = vanillaLayerParts(vanillaModel, 'main', mobAnimationBones);
       // Prefer the loaded vanilla geometry after animation poses have been applied.
@@ -1504,8 +1543,9 @@ void main(){ vec3 color=uColor.rgb; vec3 cell=floor(vLocalPos*8.0);
           mob.type === 'iron_golem' && mob.health < 50 ? 'iron_golem_crackiness_low' :
           mob.type),
         idle: mob.anim?.idle ?? 0, walking: !!mob.anim?.walking, sprinting: !!mob.sprinting, attack: (mob.anim?.attack ?? 0) > 0, attackTime: mob.anim?.attack ?? 0, airborne: !!mob.airborne, jumping: !!mob.jumping, swimming: !!mob.inWater, riding: !!mob.riding, humanoid,
-        sourceAnimated, animationName: vanillaAnimation?.name ?? null,
-        ownSwing: vanillaParts ? null : mobLegSwing(mob, { legStart: legs[0], legEnd: legs[1], walking: !!mob.anim?.walking, sprinting: !!mob.sprinting, riding: !!mob.riding, swimming: !!mob.inWater, walkPhase: mob.walkPhase }),
+        sourceAnimated, animationName: freshBones ? 'fresh_animations' : (vanillaAnimation?.name ?? null),
+        animationBones: vanillaParts ? null : (freshBones ? mobAnimationBones : null),
+        ownSwing: (vanillaParts || freshBones) ? null : mobLegSwing(mob, { legStart: legs[0], legEnd: legs[1], walking: !!mob.anim?.walking, sprinting: !!mob.sprinting, riding: !!mob.riding, swimming: !!mob.inWater, walkPhase: mob.walkPhase }),
       });
       if ((mob.type === 'skeleton' || mob.type === 'stray' || mob.type === 'illusioner') && !mob.dying) {
         const aiming = (mob.anim?.attack ?? 0) > 0;
@@ -1538,7 +1578,7 @@ void main(){ vec3 color=uColor.rgb; vec3 cell=floor(vLocalPos*8.0);
         ], mob.walkPhase, -1, -1, 1, {});
       }
       if (mob.type === 'sheep' && !mob.sheared && vanillaModel?.layers?.fur) {
-        const furParts = vanillaLayerParts(vanillaModel, 'fur', vanillaAnimation?.bones ?? null);
+        const furParts = vanillaLayerParts(vanillaModel, 'fur', mobAnimationBones ?? vanillaAnimation?.bones ?? null);
         if (furParts) draw(mob.x, mob.y, mob.z, mob.yaw + Math.PI, furParts, mob.walkPhase, legs[0], legs[1], pulse * babyScale, {
           hurt: (mob.hurtTicks || 0) > 0, animal: true, vanillaModel: true,
           mobType: mob.type, mobTextureKey: 'sheep_fur', idle: mob.anim?.idle ?? 0,

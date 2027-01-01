@@ -204,6 +204,10 @@ export function buildMobAnimationBones(entity, state = {}, model = null) {
   const isSpider = type === 'spider' || type === 'cave_spider';
   const isCreeper = type === 'creeper';
   const isVillager = ['villager','witch','evoker'].includes(type);
+  const isRabbit = type === 'rabbit';
+  const isWarden = type === 'warden';
+  const isWither = type === 'wither';
+  const isDragon = type === 'ender_dragon';
   const flying = !!state.airborne || !!state.flying || ['bee','bat','parrot','vex','blaze','ghast','phantom','allay'].includes(type);
   const gait = moving ? Math.cos(phase * (isEnderman ? 0.75 : 1)) * (isEnderman ? 0.72 : 1.02) * speed : 0;
   let legOrdinal = 0;
@@ -222,7 +226,21 @@ export function buildMobAnimationBones(entity, state = {}, model = null) {
       if (isEnderman && (state.angry || attack > 0)) rotation[0] -= 0.20 + Math.sin(idle * 25) * 0.025;
       if (isVillager && attack > 0) rotation[0] -= 0.18;
       if (isCreeper && state.fuse) rotation[0] -= 0.16 + Math.sin(idle * 38) * 0.035;
-      if (attack > 0 && ['wolf','polar_bear','goat','ravager','hoglin','zoglin'].includes(type)) rotation[0] += 0.32 * attackWave;
+      if (attack > 0 && ['wolf','polar_bear','goat','ravager','hoglin','zoglin','warden'].includes(type)) rotation[0] += 0.32 * attackWave;
+      if (isWarden) {
+        rotation[1] += Math.sin(idle * 1.15 + (entity.id ?? 0)) * 0.14;
+        rotation[2] += Math.cos(idle * 0.9) * 0.08;
+      }
+      if (isWither) {
+        const sideHead = left ? 1 : right ? -1 : 0;
+        rotation[1] += Math.sin(idle * (1.4 + Math.abs(sideHead) * 0.5) + sideHead * 1.9) * 0.24;
+        rotation[0] += Math.cos(idle * 1.2 + sideHead) * 0.08;
+      }
+      if (isDragon) {
+        rotation[0] += Math.sin(idle * 2.2) * 0.12;
+        rotation[1] += Math.sin(idle * 1.1) * 0.16;
+      }
+      if (isRabbit && moving) rotation[0] -= Math.abs(Math.sin(phase)) * 0.16;
       if (hurt > 0) rotation[0] -= hurtWave * 0.24;
       put(name, rotation);
       continue;
@@ -232,6 +250,12 @@ export function buildMobAnimationBones(entity, state = {}, model = null) {
       if (moving) rotation[0] += Math.sin(phase * 2) * 0.025;
       if (isCreeper && state.fuse) rotation[2] += Math.sin(idle * 38) * 0.055;
       if (isEnderman && (state.angry || attack > 0)) rotation[2] += Math.sin(idle * 30) * 0.025;
+      if (isWarden) {
+        rotation[2] += moving ? Math.sin(phase) * 0.09 : Math.sin(idle * 0.8) * 0.03;
+        rotation[0] += Math.sin(idle * 1.6) * 0.035;
+      }
+      if (isRabbit && moving) rotation[0] += Math.sin(phase * 2) * 0.18;
+      if (isWither) rotation[0] += 0.12 + Math.sin(idle * 1.7) * 0.06;
       if (hurt > 0) { rotation[0] -= hurtWave * 0.22; rotation[2] += hurtWave * 0.14; }
       put(name, rotation);
       continue;
@@ -239,8 +263,8 @@ export function buildMobAnimationBones(entity, state = {}, model = null) {
 
     if (/wing/.test(lower)) {
       const side = left ? 1 : right ? -1 : (wingOrdinal++ % 2 ? -1 : 1);
-      const flapRate = type === 'bee' ? 28 : type === 'chicken' ? 16 : 12;
-      const flapAmp = flying || type === 'chicken' ? (type === 'bee' ? 0.62 : 0.48) : 0.07;
+      const flapRate = type === 'bee' ? 28 : type === 'chicken' ? 16 : isDragon ? 5.2 : 12;
+      const flapAmp = flying || type === 'chicken' || isDragon ? (type === 'bee' ? 0.62 : isDragon ? 0.72 : 0.48) : 0.07;
       rotation[2] = Math.sin(idle * flapRate) * flapAmp * side;
       put(name, rotation);
       continue;
@@ -274,8 +298,15 @@ export function buildMobAnimationBones(entity, state = {}, model = null) {
         const side = left ? 1 : right ? -1 : (index % 2 ? -1 : 1);
         const quad = !isZombie && !isSkeleton && !isEnderman && !isVillager && !['warden'].includes(type);
         const phaseOffset = quad && index % 2 >= 0 ? (index % 4 < 2 ? 0 : Math.PI) : 0;
-        rotation[0] = moving ? Math.cos(phase + phaseOffset) * (quad ? 0.82 : 1.08) * speed * (side === -1 ? -1 : 1) : 0;
-        if (type === 'chicken' && moving) rotation[0] *= 1.12;
+        if (isRabbit) {
+          const hind = /hind|back|haunch|foot|leg1|leg2/.test(lower);
+          rotation[0] = moving ? Math.sin(phase * 2) * (hind ? -0.95 : 0.72) : 0;
+        } else if (isWarden) {
+          rotation[0] = moving ? Math.cos(phase) * 0.68 * (side === -1 ? -1 : 1) : 0;
+        } else {
+          rotation[0] = moving ? Math.cos(phase + phaseOffset) * (quad ? 0.82 : 1.08) * speed * (side === -1 ? -1 : 1) : 0;
+          if (type === 'chicken' && moving) rotation[0] *= 1.12;
+        }
       }
       put(name, rotation);
       continue;
@@ -296,6 +327,9 @@ export function buildMobAnimationBones(entity, state = {}, model = null) {
         rotation[2] = left ? -0.24 : 0.24;
       } else if (isVillager) {
         rotation[0] = -0.72 + (attack > 0 && !left ? -attackWave * 0.42 : 0);
+      } else if (isWarden) {
+        rotation[0] = (moving ? Math.cos(phase) * 0.55 * (left ? -1 : 1) : Math.sin(idle * 1.1) * 0.06) - attackWave * 1.45;
+        rotation[2] = (left ? -0.10 : 0.10) + Math.sin(idle * 1.8) * 0.04 * (left ? -1 : 1);
       } else {
         rotation[0] = moving ? gait * (left ? -0.58 : 0.58) : Math.sin(idle * 1.3) * 0.025;
         if (attack > 0 && !left) rotation[0] -= attackWave * 0.8;
@@ -306,8 +340,19 @@ export function buildMobAnimationBones(entity, state = {}, model = null) {
     }
 
     // Small ambient motion for named tails, ears, fins and other appendages.
-    if (/tail|ear|fin/.test(lower)) {
-      rotation[1] = Math.sin(idle * 1.7 + names.indexOf(name)) * (moving ? 0.16 : 0.07);
+    if (/tail|ear|fin|tendril|rib/.test(lower)) {
+      const idx = names.indexOf(name);
+      if (isRabbit && /ear/.test(lower)) {
+        rotation[0] = Math.sin(idle * 2.4 + idx) * 0.08 + (moving ? -0.22 : 0);
+        rotation[2] = (left ? -1 : 1) * (0.06 + Math.sin(idle * 3.1 + idx) * 0.05);
+      } else if (isWarden && /tendril/.test(lower)) {
+        rotation[2] = Math.sin(idle * (state.angry || attack > 0 ? 18 : 3.2) + idx) * (state.angry || attack > 0 ? 0.38 : 0.12);
+      } else if (isDragon && /tail/.test(lower)) {
+        rotation[1] = Math.sin(idle * 3.2 - idx * 0.55) * 0.24;
+        rotation[0] = Math.cos(idle * 2.4 - idx * 0.45) * 0.10;
+      } else {
+        rotation[1] = Math.sin(idle * 1.7 + idx) * (moving ? 0.16 : 0.07);
+      }
       put(name, rotation);
     }
   }

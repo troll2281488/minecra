@@ -1197,7 +1197,8 @@ export class MobSystem {
     }
 
     if (mob.type === 'pig' && mob.saddled && (!held || held.isEmpty)) {
-      if (player.ridingHorse === mob) {
+      mob.ridden = player.ridingHorse === mob;
+      if (mob.ridden) {
         player.ridingHorse = null;
         this.game.ui?.toast('Ты слез со свиньи');
       } else if (!player.ridingHorse) {
@@ -1857,10 +1858,24 @@ export class MobSystem {
         const grazed = tickSheepGrassRegrowth(mob, world);
         if (grazed) this.game.multiplayer?.pushBlockChange(grazed.x, grazed.y, grazed.z, grazed.state);
       }
+      mob.animAge = (mob.animAge || 0) + 1;
       mob.anim.idle += 0.045;
       mob.anim.walk = mob.walkPhase;
       if (mob.hurtTicks > 0) mob.hurtTicks--;
       mob.anim.hurt = mob.hurtTicks > 0 ? mob.hurtTicks / 8 : 0;
+      const feetBlockId = world.getBlock(Math.floor(mob.x), Math.floor(mob.y), Math.floor(mob.z)).block.id;
+      mob.inWater = feetBlockId === 'mc:water';
+      mob.inLava = feetBlockId === 'mc:lava';
+      mob.flying = ['bee', 'bat', 'parrot', 'vex', 'blaze', 'ghast', 'phantom', 'allay', 'ender_dragon', 'wither'].includes(mob.type);
+      mob.onGround = !mob.flying && !mob.airborne && !mob.inWater;
+      const lookYaw = distance < 10
+        ? Math.atan2(Math.sin(Math.atan2(dx, dz) - mob.yaw), Math.cos(Math.atan2(dx, dz) - mob.yaw)) * (180 / Math.PI)
+        : 0;
+      const lookPitch = distance < 10
+        ? Math.max(-45, Math.min(45, -Math.atan2((player.y + 1.4) - (mob.y + 1.0), Math.max(0.25, distance)) * (180 / Math.PI)))
+        : 0;
+      mob.headYaw = (mob.headYaw || 0) + (Math.max(-90, Math.min(90, lookYaw)) - (mob.headYaw || 0)) * 0.22;
+      mob.headPitch = (mob.headPitch || 0) + (lookPitch - (mob.headPitch || 0)) * 0.22;
 
       // Nearby creatures occasionally vocalize. A shared throttle in GameSounds
       // prevents a crowded pen from turning into a constant wall of audio.
@@ -1886,8 +1901,11 @@ export class MobSystem {
       if (player.ridingHorse === mob) {
         mob.x = player.x; mob.y = player.y - 0.15; mob.z = player.z;
         mob.yaw = player.yaw * Math.PI / 180;
-        mob.walkPhase += Math.hypot(player.vx || 0, player.vz || 0) * 8;
-        mob.anim.walking = Math.hypot(player.vx || 0, player.vz || 0) > 0.01;
+        const rideSpeed = Math.hypot(player.vx || 0, player.vz || 0);
+        mob.walkPhase += rideSpeed * 8;
+        mob.anim.walking = rideSpeed > 0.01;
+        mob.limbSpeed = Math.min(1, rideSpeed * 5);
+        mob.ridden = true;
         continue;
       }
 
@@ -2075,6 +2093,11 @@ export class MobSystem {
       if (moving) mob.walkPhase += speed * (hostile ? 12 : 8);
       mob.anim.walk = mob.walkPhase;
       mob.anim.walking = moving;
+      const targetLimbSpeed = moving ? Math.min(1, speed / 0.085) : 0;
+      mob.limbSpeed = (mob.limbSpeed || 0) + (targetLimbSpeed - (mob.limbSpeed || 0)) * 0.28;
+      if (mob.limbSpeed < 0.005) mob.limbSpeed = 0;
+      mob.sprinting = !!(fleeing || (hostile && speed > 0.065) || (mob.type === 'goat' && mob.ramTicks > 0));
+      mob.aggressive = !!(hostile || creeperNear || endermanAngry || mob.angry);
 
       if (mob.type === 'goat' && mob.ramTicks > 0 && distance < 1.45) {
         this._damagePlayer(4, mob.x, mob.z);
