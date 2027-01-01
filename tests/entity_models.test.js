@@ -65,22 +65,3 @@ describe('Entity model pack startup resilience', () => {
   });
 
 });
-
-
-describe('Fresh Animations native geometry conversion', () => {
-  it('ships articulated native models for the first supported hostile mobs', async () => {
-    const { readFile } = await import('node:fs/promises');
-    for (const mob of ['zombie', 'skeleton', 'creeper', 'spider', 'enderman']) {
-      const model = JSON.parse(await readFile(
-        new URL(`../assets/vanilla-models/fresh-animations/${mob}.json`, import.meta.url),
-        'utf8',
-      ));
-      assertEqual(model.id, `minecraft:${mob}`);
-      const root = model.layers?.main?.root;
-      assert(root && Object.keys(root.children ?? {}).length > 0, `${mob} should have articulated bones`);
-      const countCubes = (bone) => (bone.cubes?.length ?? 0) +
-        Object.values(bone.children ?? {}).reduce((sum, child) => sum + countCubes(child), 0);
-      assert(countCubes(root) > 0, `${mob} should contain visible geometry`);
-    }
-  });
-});

@@ -1,8 +1,9 @@
 import { describe, it, assertEqual } from './framework.js';
-import './cem_expression.test.js';
 import './inventory_interaction.test.js';
 import './stronghold_library.test.js';
 import './entity_animation_runtime.test.js';
+import './cem_expression.test.js';
+import './cem_runtime.test.js';
 import './bundled_sound_bank.test.js';
 import './redstone_wire.test.js';
 import './redstone_devices.test.js';
