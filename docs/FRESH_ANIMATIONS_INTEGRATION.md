@@ -1,15 +1,23 @@
-# Fresh Animations integration
+# Fresh Animations integration status
 
-## Imported assets
+## Active CEM runtime
 
-The CEM geometry for zombie, skeleton, creeper, spider and enderman is converted to the native hierarchical model JSON format in `assets/vanilla-models/fresh-animations/`. Original `.jem` and `.jpm` sources are retained under `assets/fresh-animations-source/cem/` for traceability. The game loads the converted geometry and native animation clips through its existing entity-model pack loader; OptiFine is not required.
+Fresh Animations v1.11 (`freshanimations_v1.11_26.1.zip`) animation programs are
+bundled in `assets/fresh-animations/bundle.json` (161 mob and baby/variant rigs,
+72 `.jpm` programs) and executed directly on the game's existing vanilla and
+fallback mob models without replacing their 3D geometry or textures.
 
-## Animation runtime
-
-Native runtime clips are provided for idle and locomotion on all five mobs, plus attack and hurt reactions. Creeper additionally has a fuse pose; Enderman has an angry pose. Locomotion is phase-locked to the mob's actual movement phase. One-shot actions use the game's action progress, and the existing sampler blends channels back toward neutral when a clip does not animate a bone.
-
-## Compatibility boundary
-
-Fresh Animations `.jpm` files contain OptiFine expression-language programs with persistent variables, entity predicates and expression functions. Those programs are preserved as source references but are **not directly executed** by this browser renderer. The native clips are hand-authored equivalents for the supported gameplay states, not a byte-for-byte or frame-for-frame reproduction of every Fresh Animations behavior. More detailed per-entity expressions, equipment variants, secondary motion and exact state predicates remain future work.
-
-This keeps the project independent of OptiFine and avoids executing an unsupported expression language. Existing model loading and procedural fallback remain available if optional assets fail to load.
+- `src/render/cem_expression.js` — safe compiler/evaluator (no `eval`/`Function`)
+  supporting the full Fresh Animations expression set (`if` variadic lazy
+  conditionals, `in`, `exp`, `between`, `equals`, `clamp`, `torad`, `todeg`,
+  `random`, trigonometric/math functions, and persistent `var.*`/`varb.*`).
+- `src/render/cem_runtime.js` — per-entity CEM animation runtime with lazy
+  compilation, neutral rest-pose delta calibration, baby variant switching, and
+  automatic bone mapping onto both loaded vanilla models and fallback cuboid rigs.
+- `src/entity/mobs.js` — supplies per-mob `limbSpeed`, `headYaw`, `headPitch`,
+  `inWater`, `inLava`, `onGround`, `sprinting`, `aggressive`, and `animAge`.
+- `src/render/renderer.js` & `src/main.js` — loads the Fresh Animations bundle
+  non-blockingly at boot, blends CEM poses smoothly into every mob (including
+  synchronized sheep wool), and uses enhanced procedural animations in
+  `src/render/own_animation.js` for the 4 species absent from Fresh Animations
+  (`ender_dragon`, `rabbit`, `warden`, `wither`).
