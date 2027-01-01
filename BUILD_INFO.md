@@ -26,13 +26,3 @@ This build is a playable survival sandbox, but it is not yet possible to complet
 The browser test harness is `tests.html`. Tests and live browser integration were not executed for this build in the current environment; run `tests.html` in a browser to verify the current branch.
 
 See [`docs/VERSION_1_12_2_AUDIT.md`](docs/VERSION_1_12_2_AUDIT.md) and [`docs/PARITY.md`](docs/PARITY.md) for the remaining work. Procedural art is original and does not include Mojang assets.
-
-## Fresh Animations integration — first stage
-
-- Added native WebGL-compatible geometry for zombie, skeleton, creeper, spider and enderman.
-- Preserved the original CEM `.jem` and `.jpm` source files for those five mobs in `assets/fresh-animations-source/cem/`.
-- Added a reproducible geometry converter at `scripts/convert-fresh-animations.py`.
-- Existing native articulated animation curves drive the imported model bones; the OptiFine `.jpm` expression programs are **not yet interpreted**. Full Fresh Animations motion parity is therefore not claimed.
-- No OptiFine or other Minecraft mod runtime is required.
-
-Verification performed in this workspace: `npm test` passed, the converter regenerated all five models, and a loader smoke test loaded all five models and generated legacy parts (zombie 7, skeleton 7, creeper 6, spider 13, enderman 5 cubes). A visual browser test has not yet been performed.
